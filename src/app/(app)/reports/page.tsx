@@ -82,11 +82,11 @@ export default function ReportsPage() {
         title="Reports"
         description="Delivery health, workload, and support performance in one light view."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             <Select
               value={projectFilter}
               onChange={setProjectFilter}
-              className="min-w-[180px]"
+              className="w-full min-w-0 sm:min-w-[180px]"
               options={[
                 { value: "all", label: "All projects" },
                 ...projects.map((p) => ({ value: p.id, label: p.name })),
@@ -95,6 +95,7 @@ export default function ReportsPage() {
             <Segmented
               value={view}
               onChange={(v) => setView(String(v))}
+              className="w-full overflow-x-auto sm:w-auto"
               options={[
                 { label: "Overview", value: "overview" },
                 { label: "Workload", value: "workload" },

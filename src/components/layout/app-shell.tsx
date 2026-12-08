@@ -177,29 +177,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-brand-100/70 bg-white/80 px-4 py-3 backdrop-blur-xl lg:px-8">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-brand-100/70 bg-white/80 px-3 py-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <Button
-                className="lg:!hidden"
+                className="shrink-0 lg:!hidden"
                 type="text"
                 icon={<Menu className="h-5 w-5" />}
                 onClick={() => setOpen(true)}
+                aria-label="Open menu"
               />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600 sm:text-xs">
                   Workspace
                 </p>
-                <p className="text-sm text-ink-500">
+                <p className="truncate text-xs text-ink-500 sm:text-sm">
                   Projects, boards, sprints, and support
                 </p>
               </div>
             </div>
-            <span className="hidden rounded-full border border-brand-100 bg-white px-3 py-1 text-xs font-semibold text-ink-600 sm:inline-flex">
-              Demo mode
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden rounded-full border border-brand-100 bg-white px-3 py-1 text-xs font-semibold text-ink-600 sm:inline-flex">
+                Demo mode
+              </span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white lg:hidden">
+                {session.avatar}
+              </div>
+            </div>
           </header>
 
-          <main className="flex-1 px-3 py-4 sm:px-4 sm:py-6 lg:px-8 lg:py-8">
+          <main className="min-w-0 flex-1 overflow-x-hidden px-3 py-4 sm:px-4 sm:py-6 lg:px-8 lg:py-8">
             {children}
           </main>
         </div>

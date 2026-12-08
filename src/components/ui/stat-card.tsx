@@ -29,7 +29,7 @@ export function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay }}
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-white/80 p-5 shadow-panel backdrop-blur",
+        "relative overflow-hidden rounded-2xl border bg-white/80 p-3 shadow-panel backdrop-blur sm:p-5",
         accents[accent]
       )}
     >
@@ -39,12 +39,16 @@ export function StatCard({
           accents[accent]
         )}
       />
-      <p className="relative text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">
+      <p className="relative text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-500 sm:text-xs sm:tracking-[0.14em]">
         {label}
       </p>
-      <p className="relative mt-3 font-display text-3xl text-ink-900">{value}</p>
+      <p className="relative mt-2 font-display text-2xl text-ink-900 sm:mt-3 sm:text-3xl">
+        {value}
+      </p>
       {hint ? (
-        <p className="relative mt-2 text-sm text-ink-500">{hint}</p>
+        <p className="relative mt-1 line-clamp-2 text-xs text-ink-500 sm:mt-2 sm:text-sm">
+          {hint}
+        </p>
       ) : null}
     </motion.div>
   );

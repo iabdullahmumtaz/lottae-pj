@@ -21,8 +21,8 @@ export default function SettingsPage() {
           description="Company preferences, theme colors, and workspace display options."
         />
 
-        <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-          <div className="lottae-panel p-6">
+        <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr] xl:gap-6">
+          <div className="lottae-panel p-4 sm:p-6">
             <Form
               form={form}
               layout="vertical"

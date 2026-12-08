@@ -44,11 +44,11 @@ export function KanbanBoard({ board }: { board: Board }) {
   };
 
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4">
+    <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-4 sm:mx-0 sm:gap-4 sm:px-0">
       {columns.map((column) => (
         <div
           key={column.id}
-          className="w-72 shrink-0 rounded-2xl border border-brand-100 bg-white/70 p-3"
+          className="w-[78vw] max-w-[280px] shrink-0 rounded-2xl border border-brand-100 bg-white/70 p-3 sm:w-72 sm:max-w-none"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => onDrop(e, column.id, column.status)}
         >

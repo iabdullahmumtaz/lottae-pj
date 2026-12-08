@@ -12,6 +12,8 @@
 html,
 body {
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -24,6 +26,13 @@ body {
 
 * {
   box-sizing: border-box;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
 }
 
 ::-webkit-scrollbar {
@@ -49,7 +58,7 @@ body {
 }
 
 .lottae-table-wrap {
-  @apply overflow-x-auto -mx-1 px-1;
+  @apply -mx-1 max-w-full overflow-x-auto px-1;
 }
 
 html.compact-ui .lottae-panel {
@@ -74,9 +83,29 @@ html[data-theme="dark"] .bg-mesh-light {
   background: #12181a !important;
 }
 
-@media (max-width: 640px) {
+/* Ant Design responsive polish */
+.ant-table-wrapper {
+  max-width: 100%;
+}
+
+.ant-picker,
+.ant-select,
+.ant-input-number {
+  max-width: 100%;
+}
+
+.ant-space-horizontal {
+  flex-wrap: wrap !important;
+}
+
+@media (max-width: 768px) {
   .ant-table {
     font-size: 12px;
+  }
+
+  .ant-table-thead > tr > th,
+  .ant-table-tbody > tr > td {
+    padding: 8px 10px !important;
   }
 
   .ant-btn {
@@ -86,14 +115,40 @@ html[data-theme="dark"] .bg-mesh-light {
   .ant-modal {
     max-width: calc(100vw - 24px) !important;
     margin: 12px auto !important;
+    top: 12px !important;
+    padding-bottom: 12px;
+  }
+
+  .ant-modal .ant-modal-body {
+    padding: 12px 16px !important;
   }
 
   .ant-tabs-nav {
     margin-bottom: 12px !important;
   }
 
+  .ant-tabs-nav-list {
+    flex-wrap: wrap;
+  }
+
+  .ant-segmented {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .ant-form-item {
+    margin-bottom: 14px !important;
+  }
+
   .page-actions,
   .ant-space {
-    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .ant-stat,
+  .lottae-panel {
+    border-radius: 1rem;
   }
 }
