@@ -3,27 +3,27 @@
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { App as AntApp, ConfigProvider } from "antd";
 import NextTopLoader from "nextjs-toploader";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Toaster } from "sonner";
 import { applyThemePreset, themePresets } from "@/lib/theme";
 import { useAppStore } from "@/store/app-store";
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const bootstrap = useAppStore((s) => s.bootstrap);
   const hydrated = useAppStore((s) => s.hydrated);
-  const presetId = useAppStore(
-    (s) => s.settings?.themePreset ?? "mist"
-  );
+  const presetId = useAppStore((s) => s.settings?.themePreset ?? "mist");
+  const bootstrapped = useRef(false);
 
   useEffect(() => {
-    if (!hydrated) {
-      void bootstrap();
-    }
-  }, [bootstrap, hydrated]);
+    if (bootstrapped.current) return;
+    bootstrapped.current = true;
+    void useAppStore.persist.rehydrate().finally(() => {
+      void useAppStore.getState().bootstrap();
+    });
+  }, []);
 
   useEffect(() => {
     applyThemePreset(presetId);
-  }, [presetId, hydrated]);
+  }, [presetId]);
 
   const preset =
     themePresets.find((p) => p.id === presetId) ?? themePresets[0];
@@ -83,7 +83,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
               className: "font-sans",
             }}
           />
-          {children}
+          {!hydrated ? (
+            <div className="flex min-h-screen items-center justify-center bg-[#fbfcfc]">
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#5b8a92] border-t-transparent" />
+            </div>
+          ) : (
+            children
+          )}
         </AntApp>
       </ConfigProvider>
     </AntdRegistry>

@@ -58,10 +58,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (hydrated && !bootstrapError && !session) {
-      router.replace("/sign-in");
-    }
-  }, [hydrated, bootstrapError, session, router]);
+    if (!hydrated || bootstrapError || session) return;
+    router.replace("/sign-in");
+    // intentionally omit router from deps to avoid replace loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, bootstrapError, session]);
 
   const links = useMemo(
     () =>

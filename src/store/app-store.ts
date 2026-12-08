@@ -436,6 +436,7 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         rolePermissions: state.rolePermissions,
       }),
+      skipHydration: true,
     }
   )
 );
