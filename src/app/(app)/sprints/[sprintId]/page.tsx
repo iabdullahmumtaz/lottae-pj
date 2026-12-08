@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Button, Progress, Table } from "antd";
+import { Button, Progress } from "antd";
 import { ArrowLeft } from "lucide-react";
+import { useMemo } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { DataTable, PAGINATION_8 } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -17,14 +19,66 @@ export default function SprintDetailPage() {
     ? params.sprintId[0]
     : params.sprintId;
   const hydrated = useAppStore((s) => s.hydrated);
-  const sprint = useAppStore((s) => s.sprints.find((s) => s.id === sprintId));
-  const project = useAppStore((s) =>
-    s.projects.find((p) => p.id === sprint?.projectId)
-  );
-  const tasks = useAppStore((s) =>
-    s.tasks.filter((t) => t.sprintId === sprintId && !t.archived)
-  );
+  const sprints = useAppStore((s) => s.sprints);
+  const projects = useAppStore((s) => s.projects);
+  const allTasks = useAppStore((s) => s.tasks);
   const users = useAppStore((s) => s.users);
+
+  const sprint = useMemo(
+    () => sprints.find((item) => item.id === sprintId),
+    [sprints, sprintId]
+  );
+  const project = useMemo(
+    () => projects.find((p) => p.id === sprint?.projectId),
+    [projects, sprint?.projectId]
+  );
+  const tasks = useMemo(
+    () => allTasks.filter((t) => t.sprintId === sprintId && !t.archived),
+    [allTasks, sprintId]
+  );
+
+  const columns = useMemo(
+    () => [
+      {
+        title: "Task",
+        dataIndex: "title" as const,
+        render: (title: string, row: { id: string }) => (
+          <Link
+            href={`/tasks/${row.id}`}
+            className="font-semibold hover:text-brand-700"
+          >
+            {title}
+          </Link>
+        ),
+      },
+      {
+        title: "Status",
+        dataIndex: "status" as const,
+        render: (v: string) => (
+          <BadgePill tone={statusTone(v)}>{v}</BadgePill>
+        ),
+      },
+      {
+        title: "Priority",
+        dataIndex: "priority" as const,
+        render: (v: string) => (
+          <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
+        ),
+      },
+      {
+        title: "Assignee",
+        dataIndex: "assigneeId" as const,
+        render: (id: string) =>
+          users.find((u) => u.id === id)?.name ?? "—",
+      },
+      {
+        title: "Due",
+        dataIndex: "dueDate" as const,
+        render: (v: string) => formatDate(v),
+      },
+    ],
+    [users]
+  );
 
   if (!hydrated) {
     return (
@@ -104,54 +158,18 @@ export default function SprintDetailPage() {
         </div>
       </div>
 
-      <div className="lottae-panel overflow-hidden p-0">
-        <div className="border-b border-brand-50 px-5 py-4">
+      <div>
+        <div className="rounded-t-2xl border border-b-0 border-brand-100 bg-white px-5 py-4">
           <h2 className="font-display text-2xl">Sprint backlog</h2>
         </div>
-        <Table
+        <DataTable
+          className="rounded-t-none"
           size="middle"
-          pagination={{ pageSize: 8, showSizeChanger: true }}
-          dataSource={tasks.map((t) => ({ ...t, key: t.id }))}
+          rowKey="id"
+          pagination={PAGINATION_8}
+          dataSource={tasks}
           locale={{ emptyText: "No tasks in this sprint" }}
-          columns={[
-            {
-              title: "Task",
-              dataIndex: "title",
-              render: (title: string, row) => (
-                <Link
-                  href={`/tasks/${row.id}`}
-                  className="font-semibold hover:text-brand-700"
-                >
-                  {title}
-                </Link>
-              ),
-            },
-            {
-              title: "Status",
-              dataIndex: "status",
-              render: (v: string) => (
-                <BadgePill tone={statusTone(v)}>{v}</BadgePill>
-              ),
-            },
-            {
-              title: "Priority",
-              dataIndex: "priority",
-              render: (v: string) => (
-                <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
-              ),
-            },
-            {
-              title: "Assignee",
-              dataIndex: "assigneeId",
-              render: (id: string) =>
-                users.find((u) => u.id === id)?.name ?? "—",
-            },
-            {
-              title: "Due",
-              dataIndex: "dueDate",
-              render: (v: string) => formatDate(v),
-            },
-          ]}
+          columns={columns}
         />
       </div>
     </div>

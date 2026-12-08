@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Checkbox, Form, Input, Modal, Select, Table } from "antd";
+import { Button, Checkbox, Form, Input, Modal, Select } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill } from "@/components/ui/badge-pill";
+import { DataTable, PAGINATION_10 } from "@/components/ui/data-table";
 import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
 
@@ -41,10 +42,11 @@ export default function SubtasksPage() {
         }
       />
 
-      <div className="lottae-panel overflow-hidden">
-        <Table
+      <div>
+        <DataTable
           dataSource={data}
-          pagination={{ pageSize: 10 }}
+          rowKey="id"
+          pagination={PAGINATION_10}
           columns={[
             {
               title: "Done",

@@ -1,11 +1,12 @@
 "use client";
 
-import { Button, Form, Input, Modal, Select, Switch, Table } from "antd";
+import { Button, Form, Input, Modal, Select, Switch } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ModuleGuard } from "@/components/layout/module-guard";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill } from "@/components/ui/badge-pill";
+import { DataTable, PAGINATION_8 } from "@/components/ui/data-table";
 import { canAccess } from "@/lib/permissions";
 import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
@@ -55,10 +56,11 @@ export default function UsersPage() {
         }
       />
 
-      <div className="lottae-panel overflow-hidden">
-        <Table
+      <div>
+        <DataTable
           dataSource={data}
-          pagination={{ pageSize: 8 }}
+          rowKey="id"
+          pagination={PAGINATION_8}
           columns={[
             {
               title: "User",

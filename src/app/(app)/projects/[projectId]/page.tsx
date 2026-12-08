@@ -11,12 +11,12 @@ import {
   Progress,
   Select,
   Space,
-  Table,
 } from "antd";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { DataTable, PAGINATION_5 } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
@@ -29,18 +29,10 @@ export default function ProjectDetailPage() {
     ? params.projectId[0]
     : params.projectId;
   const hydrated = useAppStore((s) => s.hydrated);
-  const project = useAppStore((s) =>
-    s.projects.find((p) => p.id === projectId)
-  );
-  const tasks = useAppStore((s) =>
-    s.tasks.filter((t) => t.projectId === projectId && !t.archived)
-  );
-  const sprints = useAppStore((s) =>
-    s.sprints.filter((sp) => sp.projectId === projectId)
-  );
-  const board = useAppStore((s) =>
-    s.boards.find((b) => b.projectId === projectId)
-  );
+  const projects = useAppStore((s) => s.projects);
+  const allTasks = useAppStore((s) => s.tasks);
+  const allSprints = useAppStore((s) => s.sprints);
+  const boards = useAppStore((s) => s.boards);
   const users = useAppStore((s) => s.users);
   const teams = useAppStore((s) => s.teams);
   const updateProject = useAppStore((s) => s.updateProject);
@@ -48,6 +40,22 @@ export default function ProjectDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [form] = Form.useForm();
 
+  const project = useMemo(
+    () => projects.find((p) => p.id === projectId),
+    [projects, projectId]
+  );
+  const tasks = useMemo(
+    () => allTasks.filter((t) => t.projectId === projectId && !t.archived),
+    [allTasks, projectId]
+  );
+  const sprints = useMemo(
+    () => allSprints.filter((sp) => sp.projectId === projectId),
+    [allSprints, projectId]
+  );
+  const board = useMemo(
+    () => boards.find((b) => b.projectId === projectId),
+    [boards, projectId]
+  );
   const owner = useMemo(
     () => users.find((u) => u.id === project?.ownerId),
     [users, project?.ownerId]
@@ -55,6 +63,38 @@ export default function ProjectDetailPage() {
   const team = useMemo(
     () => teams.find((t) => t.id === project?.teamId),
     [teams, project?.teamId]
+  );
+
+  const taskColumns = useMemo(
+    () => [
+      {
+        title: "Title",
+        dataIndex: "title" as const,
+        render: (title: string, row: { id: string }) => (
+          <Link
+            href={`/tasks/${row.id}`}
+            className="font-medium hover:text-brand-700"
+          >
+            {title}
+          </Link>
+        ),
+      },
+      {
+        title: "Status",
+        dataIndex: "status" as const,
+        render: (v: string) => (
+          <BadgePill tone={statusTone(v)}>{v}</BadgePill>
+        ),
+      },
+      {
+        title: "Priority",
+        dataIndex: "priority" as const,
+        render: (v: string) => (
+          <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
+        ),
+      },
+    ],
+    []
   );
 
   if (!hydrated) {
@@ -180,43 +220,18 @@ export default function ProjectDetailPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <div className="lottae-panel overflow-hidden p-0">
-          <div className="border-b border-brand-50 px-5 py-4">
+        <div>
+          <div className="mb-0 rounded-t-2xl border border-b-0 border-brand-100 bg-white px-5 py-4">
             <h2 className="font-display text-2xl">Tasks</h2>
           </div>
-          <Table
+          <DataTable
+            className="rounded-t-none"
             size="small"
-            pagination={{ pageSize: 5 }}
-            dataSource={tasks.map((t) => ({ ...t, key: t.id }))}
+            rowKey="id"
+            pagination={PAGINATION_5}
+            dataSource={tasks}
             locale={{ emptyText: "No tasks in this project yet" }}
-            columns={[
-              {
-                title: "Title",
-                dataIndex: "title",
-                render: (title: string, row) => (
-                  <Link
-                    href={`/tasks/${row.id}`}
-                    className="font-medium hover:text-brand-700"
-                  >
-                    {title}
-                  </Link>
-                ),
-              },
-              {
-                title: "Status",
-                dataIndex: "status",
-                render: (v: string) => (
-                  <BadgePill tone={statusTone(v)}>{v}</BadgePill>
-                ),
-              },
-              {
-                title: "Priority",
-                dataIndex: "priority",
-                render: (v: string) => (
-                  <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
-                ),
-              },
-            ]}
+            columns={taskColumns}
           />
         </div>
 

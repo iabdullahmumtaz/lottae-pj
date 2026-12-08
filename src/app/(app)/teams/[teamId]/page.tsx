@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Avatar, Button, Progress, Table } from "antd";
+import { Avatar, Button, Progress } from "antd";
 import { ArrowLeft } from "lucide-react";
+import { useMemo } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, statusTone } from "@/components/ui/badge-pill";
+import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/store/app-store";
 
@@ -14,10 +16,48 @@ export default function TeamDetailPage() {
   const router = useRouter();
   const teamId = Array.isArray(params.teamId) ? params.teamId[0] : params.teamId;
   const hydrated = useAppStore((s) => s.hydrated);
-  const team = useAppStore((s) => s.teams.find((t) => t.id === teamId));
+  const teams = useAppStore((s) => s.teams);
   const users = useAppStore((s) => s.users);
-  const projects = useAppStore((s) =>
-    s.projects.filter((p) => p.teamId === teamId)
+  const allProjects = useAppStore((s) => s.projects);
+
+  const team = useMemo(
+    () => teams.find((t) => t.id === teamId),
+    [teams, teamId]
+  );
+  const projects = useMemo(
+    () => allProjects.filter((p) => p.teamId === teamId),
+    [allProjects, teamId]
+  );
+  const projectColumns = useMemo(
+    () => [
+      {
+        title: "Project",
+        dataIndex: "name" as const,
+        render: (name: string, row: { id: string }) => (
+          <Link
+            href={`/projects/${row.id}`}
+            className="font-medium hover:text-brand-700"
+          >
+            {name}
+          </Link>
+        ),
+      },
+      {
+        title: "Status",
+        dataIndex: "status" as const,
+        render: (v: string) => (
+          <BadgePill tone={statusTone(v)}>{v}</BadgePill>
+        ),
+      },
+      {
+        title: "Progress",
+        dataIndex: "progress" as const,
+        render: (v: number) => (
+          <Progress percent={Number(v) || 0} size="small" />
+        ),
+      },
+    ],
+    []
   );
 
   if (!hydrated) {
@@ -108,43 +148,18 @@ export default function TeamDetailPage() {
           </div>
         </div>
 
-        <div className="lottae-panel overflow-hidden p-0">
-          <div className="border-b border-brand-50 px-5 py-4">
+        <div>
+          <div className="rounded-t-2xl border border-b-0 border-brand-100 bg-white px-5 py-4">
             <h2 className="font-display text-2xl">Projects</h2>
           </div>
-          <Table
+          <DataTable
+            className="rounded-t-none"
             size="small"
             pagination={false}
-            dataSource={projects.map((p) => ({ ...p, rowKey: p.id, key: p.id }))}
+            rowKey="id"
+            dataSource={projects}
             locale={{ emptyText: "No projects for this team" }}
-            columns={[
-              {
-                title: "Project",
-                dataIndex: "name",
-                render: (name: string, row) => (
-                  <Link
-                    href={`/projects/${row.id}`}
-                    className="font-medium hover:text-brand-700"
-                  >
-                    {name}
-                  </Link>
-                ),
-              },
-              {
-                title: "Status",
-                dataIndex: "status",
-                render: (v: string) => (
-                  <BadgePill tone={statusTone(v)}>{v}</BadgePill>
-                ),
-              },
-              {
-                title: "Progress",
-                dataIndex: "progress",
-                render: (v: number) => (
-                  <Progress percent={Number(v) || 0} size="small" />
-                ),
-              },
-            ]}
+            columns={projectColumns}
           />
         </div>
       </div>
