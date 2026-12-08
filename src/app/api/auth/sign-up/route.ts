@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { createSessionToken, setSessionCookie } from "@/lib/auth";
+import { applySessionCookie, createSessionToken } from "@/lib/auth";
 import { mapSession, roleToDb, roleToUi } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@/types";
@@ -54,9 +54,8 @@ export async function POST(request: Request) {
       role: user.role,
       avatar: user.avatar,
     });
-    await setSessionCookie(token);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
       message: "Account created.",
       session: {
@@ -64,6 +63,8 @@ export async function POST(request: Request) {
         role: roleToUi[user.role],
       },
     });
+
+    return applySessionCookie(response, token);
   } catch (error) {
     console.error(error);
     return NextResponse.json(
