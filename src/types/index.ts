@@ -108,6 +108,9 @@ export type AppSettings = {
   notifications: boolean;
   compactMode: boolean;
   theme: "light" | "dark";
+  themePreset: "mist" | "slate" | "sage" | "sand";
+  denseTables: boolean;
+  showBoardHints: boolean;
 };
 
 export type SessionUser = Omit<User, "password">;

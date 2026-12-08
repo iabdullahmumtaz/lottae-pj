@@ -38,13 +38,14 @@ export async function PATCH(request: Request) {
   const body = await request.json();
   const data: Record<string, unknown> = {};
 
-  if (body.status && body.boardColumn) {
-    data.status = statusToDb[body.status as Status];
-    data.boardColumn = body.boardColumn;
-  }
-  if (typeof body.archived === "boolean") {
-    data.archived = body.archived;
-  }
+  if (body.status) data.status = statusToDb[body.status as Status];
+  if (body.boardColumn) data.boardColumn = body.boardColumn;
+  if (typeof body.archived === "boolean") data.archived = body.archived;
+  if (body.title) data.title = body.title;
+  if (body.description) data.description = body.description;
+  if (body.priority) data.priority = body.priority;
+  if (body.assigneeId) data.assigneeId = body.assigneeId;
+  if (body.dueDate) data.dueDate = new Date(body.dueDate);
 
   const task = await prisma.task.update({
     where: { id: body.id },

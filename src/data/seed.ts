@@ -412,6 +412,9 @@ export const seedSettings: AppSettings = {
   notifications: true,
   compactMode: false,
   theme: "light",
+  themePreset: "mist",
+  denseTables: false,
+  showBoardHints: true,
 };
 
 export const rolePermissions: Record<string, string[]> = {

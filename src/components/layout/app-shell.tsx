@@ -54,10 +54,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const companyName = useAppStore((s) => s.settings.companyName);
   const [open, setOpen] = useState(false);
 
+  const rolePermissions = useAppStore((s) => s.rolePermissions);
   const links = useMemo(
     () =>
-      navItems.filter((item) => canAccess(session?.role, item.module)),
-    [session?.role]
+      navItems.filter((item) =>
+        canAccess(session?.role, item.module, rolePermissions)
+      ),
+    [session?.role, rolePermissions]
   );
 
   if (!hydrated) {
@@ -100,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={onNavigate}
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-              active
+                active
                 ? "bg-brand-600 text-white shadow-soft"
                 : "text-ink-600 hover:bg-brand-50 hover:text-brand-800"
             )}
@@ -108,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Icon
               className={cn(
                 "h-4 w-4",
-                active ? "text-accent" : "text-brand-600 group-hover:text-brand-700"
+                active ? "text-white" : "text-brand-600 group-hover:text-brand-700"
               )}
             />
             {item.label}
@@ -173,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="hidden items-center gap-2 sm:flex">
-              <span className="rounded-full bg-accent/80 px-3 py-1 text-xs font-semibold text-ink-900">
+              <span className="rounded-full border border-brand-100 bg-white px-3 py-1 text-xs font-semibold text-ink-600">
                 Demo mode
               </span>
             </div>

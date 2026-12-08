@@ -15,10 +15,11 @@ export function ModuleGuard({
 }) {
   const session = useAppStore((s) => s.session);
   const hydrated = useAppStore((s) => s.hydrated);
+  const rolePermissions = useAppStore((s) => s.rolePermissions);
 
   if (!hydrated) return null;
 
-  if (!canAccess(session?.role, module)) {
+  if (!canAccess(session?.role, module, rolePermissions)) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white/80 px-6 py-16 text-center">
         <ShieldAlert className="mb-4 h-10 w-10 text-rose-500" />

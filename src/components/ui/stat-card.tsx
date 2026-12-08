@@ -17,10 +17,10 @@ export function StatCard({
   delay?: number;
 }) {
   const accents = {
-    teal: "from-brand-500/15 via-transparent to-transparent border-brand-200",
-    ink: "from-ink-500/10 via-transparent to-transparent border-ink-200",
-    amber: "from-amber-400/20 via-transparent to-transparent border-amber-200",
-    rose: "from-rose-400/15 via-transparent to-transparent border-rose-200",
+    teal: "from-brand-100/80 via-transparent to-transparent border-brand-100",
+    ink: "from-ink-100/80 via-transparent to-transparent border-ink-100",
+    amber: "from-stone-100 via-transparent to-transparent border-stone-200",
+    rose: "from-slate-100 via-transparent to-transparent border-slate-200",
   };
 
   return (

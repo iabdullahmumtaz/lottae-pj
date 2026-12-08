@@ -199,11 +199,14 @@ model SupportTicket {
 }
 
 model AppSettings {
-  id            String  @id @default("default")
-  companyName   String  @default("Acme Inc.")
-  timezone      String  @default("Asia/Karachi")
-  weekStartsOn  String  @default("Monday")
-  notifications Boolean @default(true)
-  compactMode   Boolean @default(false)
-  theme         String  @default("light")
+  id             String  @id @default("default")
+  companyName    String  @default("Acme Inc.")
+  timezone       String  @default("Asia/Karachi")
+  weekStartsOn   String  @default("Monday")
+  notifications  Boolean @default(true)
+  compactMode    Boolean @default(false)
+  theme          String  @default("light")
+  themePreset    String  @default("mist")
+  denseTables    Boolean @default(false)
+  showBoardHints Boolean @default(true)
 }

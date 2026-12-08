@@ -36,11 +36,16 @@ export async function PATCH(request: Request) {
   }
 
   const body = await request.json();
+  const data: Record<string, unknown> = {};
+  if (body.status) data.status = projectStatusToDb[body.status as Project["status"]];
+  if (body.name) data.name = body.name;
+  if (body.description) data.description = body.description;
+  if (typeof body.progress === "number") data.progress = body.progress;
+  if (body.dueDate) data.dueDate = new Date(body.dueDate);
+
   const project = await prisma.project.update({
     where: { id: body.id },
-    data: {
-      status: projectStatusToDb[body.status as Project["status"]],
-    },
+    data,
   });
 
   return NextResponse.json({ ok: true, project: mapProject(project) });

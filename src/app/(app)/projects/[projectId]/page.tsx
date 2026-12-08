@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Progress, Table } from "antd";
+import { Button, Form, Input, Modal, Progress, Select, Space } from "antd";
+import { Pencil } from "lucide-react";
+import { useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 
@@ -25,9 +29,18 @@ export default function ProjectDetailPage() {
   );
   const users = useAppStore((s) => s.users);
   const teams = useAppStore((s) => s.teams);
+  const updateProject = useAppStore((s) => s.updateProject);
+  const archiveProject = useAppStore((s) => s.archiveProject);
+  const [editOpen, setEditOpen] = useState(false);
+  const [form] = Form.useForm();
 
   if (!project) {
-    return <EmptyState title="Project not found" description="It may have been removed." />;
+    return (
+      <EmptyState
+        title="Project not found"
+        description="It may have been removed."
+      />
+    );
   }
 
   const owner = users.find((u) => u.id === project.ownerId);
@@ -39,33 +52,57 @@ export default function ProjectDetailPage() {
         title={project.name}
         description={project.description}
         actions={
-          <div className="flex gap-2">
+          <Space wrap>
             {board ? (
-              <Link href={`/boards/${board.id}`} className="text-sm font-semibold text-brand-700">
-                Open board →
+              <Link href={`/boards/${board.id}`}>
+                <Button>Open board</Button>
               </Link>
             ) : null}
-          </div>
+            <Button
+              icon={<Pencil className="h-4 w-4" />}
+              onClick={() => {
+                form.setFieldsValue(project);
+                setEditOpen(true);
+              }}
+            >
+              Edit
+            </Button>
+            <Button
+              danger
+              onClick={async () => {
+                await archiveProject(project.id);
+                notify.success("Project archived");
+              }}
+            >
+              Archive
+            </Button>
+          </Space>
         }
       />
 
       <div className="mb-6 grid gap-4 md:grid-cols-4">
         <div className="lottae-panel p-4">
-          <p className="text-xs uppercase tracking-[0.14em] text-ink-500">Key</p>
+          <p className="text-xs uppercase tracking-[0.14em] text-ink-400">Key</p>
           <p className="mt-2 font-semibold">{project.key}</p>
         </div>
         <div className="lottae-panel p-4">
-          <p className="text-xs uppercase tracking-[0.14em] text-ink-500">Status</p>
+          <p className="text-xs uppercase tracking-[0.14em] text-ink-400">
+            Status
+          </p>
           <div className="mt-2">
-            <BadgePill tone={statusTone(project.status)}>{project.status}</BadgePill>
+            <BadgePill tone={statusTone(project.status)}>
+              {project.status}
+            </BadgePill>
           </div>
         </div>
         <div className="lottae-panel p-4">
-          <p className="text-xs uppercase tracking-[0.14em] text-ink-500">Owner</p>
+          <p className="text-xs uppercase tracking-[0.14em] text-ink-400">
+            Owner
+          </p>
           <p className="mt-2 font-semibold">{owner?.name ?? "—"}</p>
         </div>
         <div className="lottae-panel p-4">
-          <p className="text-xs uppercase tracking-[0.14em] text-ink-500">Team</p>
+          <p className="text-xs uppercase tracking-[0.14em] text-ink-400">Team</p>
           <p className="mt-2 font-semibold">{team?.name ?? "—"}</p>
         </div>
       </div>
@@ -75,21 +112,34 @@ export default function ProjectDetailPage() {
           <span className="font-semibold">Progress</span>
           <span>{project.progress}%</span>
         </div>
-        <Progress percent={project.progress} strokeColor="#157f90" />
+        <Progress
+          percent={project.progress}
+          strokeColor="var(--lottae-primary, #5b8a92)"
+        />
         <p className="mt-3 text-sm text-ink-500">
           {formatDate(project.startDate)} → {formatDate(project.dueDate)}
         </p>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <div className="lottae-panel p-5">
-          <h2 className="mb-4 font-display text-2xl">Tasks</h2>
-          <Table
+        <div>
+          <h2 className="mb-3 font-display text-2xl">Tasks</h2>
+          <DataTable
             size="small"
-            pagination={false}
-            dataSource={tasks.map((t) => ({ ...t, key: t.id }))}
+            dataSource={tasks.map((t) => ({ key: t.id, ...t }))}
             columns={[
-              { title: "Title", dataIndex: "title" },
+              {
+                title: "Title",
+                dataIndex: "title",
+                render: (title: string, row) => (
+                  <Link
+                    href={`/tasks/${row.id}`}
+                    className="font-medium hover:text-brand-700"
+                  >
+                    {title}
+                  </Link>
+                ),
+              },
               {
                 title: "Status",
                 dataIndex: "status",
@@ -127,6 +177,62 @@ export default function ProjectDetailPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        title="Edit project"
+        open={editOpen}
+        onCancel={() => setEditOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          className="mt-4"
+          onFinish={async (values) => {
+            try {
+              await updateProject(project.id, values);
+              notify.success("Project updated");
+              setEditOpen(false);
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Update failed"
+              );
+            }
+          }}
+        >
+          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item
+            name="description"
+            label="Description"
+            rules={[{ required: true }]}
+          >
+            <Input.TextArea rows={3} />
+          </Form.Item>
+          <Form.Item name="status" label="Status" rules={[{ required: true }]}>
+            <Select
+              options={["Active", "On Hold", "Completed", "Archived"].map(
+                (s) => ({ value: s, label: s })
+              )}
+            />
+          </Form.Item>
+          <Form.Item
+            name="progress"
+            label="Progress %"
+            rules={[{ required: true }]}
+          >
+            <Input type="number" min={0} max={100} />
+          </Form.Item>
+          <Form.Item name="dueDate" label="Due date" rules={[{ required: true }]}>
+            <Input type="date" />
+          </Form.Item>
+          <Button type="primary" htmlType="submit" block>
+            Save changes
+          </Button>
+        </Form>
+      </Modal>
     </div>
   );
 }

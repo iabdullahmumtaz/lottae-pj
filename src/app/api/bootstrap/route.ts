@@ -104,6 +104,13 @@ export async function GET() {
             notifications: settings.notifications,
             compactMode: settings.compactMode,
             theme: settings.theme as "light" | "dark",
+            themePreset: (settings.themePreset as
+              | "mist"
+              | "slate"
+              | "sage"
+              | "sand") || "mist",
+            denseTables: settings.denseTables,
+            showBoardHints: settings.showBoardHints,
           }
         : {
             companyName: "Acme Inc.",
@@ -112,6 +119,9 @@ export async function GET() {
             notifications: true,
             compactMode: false,
             theme: "light" as const,
+            themePreset: "mist" as const,
+            denseTables: false,
+            showBoardHints: true,
           },
     });
   } catch (error) {

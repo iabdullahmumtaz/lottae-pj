@@ -4,6 +4,9 @@
 
 :root {
   color-scheme: light;
+  --lottae-primary: #5b8a92;
+  --lottae-soft: #e8f1f2;
+  --lottae-ink: #243033;
 }
 
 html,

@@ -12,6 +12,7 @@ export default function BoardDetailPage() {
   const project = useAppStore((s) =>
     s.projects.find((p) => p.id === board?.projectId)
   );
+  const showHints = useAppStore((s) => s.settings.showBoardHints);
 
   if (!board) {
     return <EmptyState title="Board not found" />;
@@ -21,8 +22,14 @@ export default function BoardDetailPage() {
     <div>
       <PageHeader
         title={board.name}
-        description={`${project?.name ?? "Project"} · Drag a card into another column to update status instantly.`}
+        description={`${project?.name ?? "Project"} · Drag cards across columns to update status.`}
       />
+      {showHints ? (
+        <div className="mb-4 rounded-2xl border border-brand-100 bg-white px-4 py-3 text-sm text-ink-500">
+          Tip: drag any card into another column. Status syncs immediately and
+          shows a toast confirmation.
+        </div>
+      ) : null}
       <KanbanBoard board={board} />
     </div>
   );

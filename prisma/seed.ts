@@ -466,6 +466,9 @@ async function main() {
       notifications: true,
       compactMode: false,
       theme: "light",
+      themePreset: "mist",
+      denseTables: false,
+      showBoardHints: true,
     },
   });
 

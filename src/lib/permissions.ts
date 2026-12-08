@@ -1,9 +1,13 @@
-import { rolePermissions } from "@/data/seed";
+import { rolePermissions as defaultRolePermissions } from "@/data/seed";
 import type { Role } from "@/types";
 
-export function canAccess(role: Role | undefined, module: string) {
+export function canAccess(
+  role: Role | undefined,
+  module: string,
+  permissions: Record<string, string[]> = defaultRolePermissions
+) {
   if (!role) return false;
-  const allowed = rolePermissions[role] ?? [];
+  const allowed = permissions[role] ?? [];
   return allowed.includes("*") || allowed.includes(module);
 }
 

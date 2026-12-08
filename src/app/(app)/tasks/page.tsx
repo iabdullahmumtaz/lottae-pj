@@ -1,10 +1,12 @@
 "use client";
 
-import { Button, Form, Input, Modal, Select, Table } from "antd";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { Button, Dropdown, Form, Input, Modal, Popconfirm, Select } from "antd";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { DataTable } from "@/components/ui/data-table";
 import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -16,6 +18,7 @@ export default function TasksPage() {
   const users = useAppStore((s) => s.users);
   const addTask = useAppStore((s) => s.addTask);
   const archiveTask = useAppStore((s) => s.archiveTask);
+  const dense = useAppStore((s) => s.settings.denseTables);
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
 
@@ -27,7 +30,8 @@ export default function TasksPage() {
           key: task.id,
           ...task,
           project: projects.find((p) => p.id === task.projectId)?.name ?? "—",
-          assignee: users.find((u) => u.id === task.assigneeId)?.name ?? "—"})),
+          assignee: users.find((u) => u.id === task.assigneeId)?.name ?? "—",
+        })),
     [tasks, projects, users]
   );
 
@@ -35,49 +39,93 @@ export default function TasksPage() {
     <div>
       <PageHeader
         title="Tasks"
-        description="Stories and work items across projects with priority and owners."
+        description="Create, open details, edit, and archive work items across projects."
         actions={
-          <Button type="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
+          <Button
+            type="primary"
+            icon={<Plus className="h-4 w-4" />}
+            onClick={() => setOpen(true)}
+          >
             New task
           </Button>
         }
       />
 
-      <div className="lottae-panel overflow-hidden">
-        <Table
-          dataSource={data}
-          pagination={{ pageSize: 8 }}
-          columns={[
-            { title: "Task", dataIndex: "title" },
-            { title: "Project", dataIndex: "project" },
-            {
-              title: "Status",
-              dataIndex: "status",
-              render: (v: string) => (
-                <BadgePill tone={statusTone(v)}>{v}</BadgePill>
-              )},
-            {
-              title: "Priority",
-              dataIndex: "priority",
-              render: (v: string) => (
-                <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
-              )},
-            { title: "Assignee", dataIndex: "assignee" },
-            {
-              title: "Due",
-              dataIndex: "dueDate",
-              render: (v: string) => formatDate(v)},
-            {
-              title: "",
-              width: 100,
-              render: (_, row) => (
-                <Button size="small" onClick={() => archiveTask(row.id)}>
-                  Archive
-                </Button>
-              )},
-          ]}
-        />
-      </div>
+      <DataTable
+        size={dense ? "small" : "middle"}
+        dataSource={data}
+        columns={[
+          {
+            title: "Task",
+            dataIndex: "title",
+            render: (title: string, row) => (
+              <Link
+                href={`/tasks/${row.id}`}
+                className="font-semibold text-ink-900 hover:text-brand-700"
+              >
+                {title}
+              </Link>
+            ),
+          },
+          { title: "Project", dataIndex: "project" },
+          {
+            title: "Status",
+            dataIndex: "status",
+            render: (v: string) => (
+              <BadgePill tone={statusTone(v)}>{v}</BadgePill>
+            ),
+          },
+          {
+            title: "Priority",
+            dataIndex: "priority",
+            render: (v: string) => (
+              <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
+            ),
+          },
+          { title: "Assignee", dataIndex: "assignee" },
+          {
+            title: "Due",
+            dataIndex: "dueDate",
+            render: (v: string) => formatDate(v),
+          },
+          {
+            title: "",
+            width: 72,
+            render: (_, row) => (
+              <Dropdown
+                menu={{
+                  items: [
+                    {
+                      key: "open",
+                      label: <Link href={`/tasks/${row.id}`}>Open details</Link>,
+                    },
+                    {
+                      key: "archive",
+                      label: (
+                        <Popconfirm
+                          title="Archive task?"
+                          onConfirm={async () => {
+                            await archiveTask(row.id);
+                            notify.success("Task archived");
+                          }}
+                        >
+                          <span>Archive</span>
+                        </Popconfirm>
+                      ),
+                    },
+                  ],
+                }}
+                trigger={["click"]}
+              >
+                <Button
+                  type="text"
+                  icon={<MoreHorizontal className="h-4 w-4" />}
+                />
+              </Dropdown>
+            ),
+          },
+        ]}
+      />
 
       <Modal
         title="Create task"
@@ -132,10 +180,15 @@ export default function TasksPage() {
             <Select
               options={["Low", "Medium", "High", "Critical"].map((p) => ({
                 value: p,
-                label: p}))}
+                label: p,
+              }))}
             />
           </Form.Item>
-          <Form.Item name="assigneeId" label="Assignee" rules={[{ required: true }]}>
+          <Form.Item
+            name="assigneeId"
+            label="Assignee"
+            rules={[{ required: true }]}
+          >
             <Select options={users.map((u) => ({ value: u.id, label: u.name }))} />
           </Form.Item>
           <Form.Item name="dueDate" label="Due date" rules={[{ required: true }]}>

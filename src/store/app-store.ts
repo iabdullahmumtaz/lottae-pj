@@ -1,6 +1,8 @@
 "use client";
 
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { rolePermissions as seedRolePermissions } from "@/data/seed";
 import type {
   AppSettings,
   Board,
@@ -27,6 +29,7 @@ type AppState = {
   sprints: Sprint[];
   tickets: SupportTicket[];
   settings: AppSettings;
+  rolePermissions: Record<string, string[]>;
   session: SessionUser | null;
   hydrated: boolean;
   bootstrapping: boolean;
@@ -42,6 +45,7 @@ type AppState = {
   }) => Promise<{ ok: boolean; message: string }>;
   signOut: () => Promise<void>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
+  updateRolePermissions: (role: Role, modules: string[]) => void;
   addUser: (payload: Omit<User, "id" | "avatar" | "active" | "teamIds"> & {
     teamIds?: string[];
   }) => Promise<void>;
@@ -49,6 +53,10 @@ type AppState = {
   toggleUserActive: (userId: string) => Promise<void>;
   addProject: (payload: Omit<Project, "id" | "progress" | "status">) => Promise<void>;
   updateProjectStatus: (projectId: string, status: Project["status"]) => Promise<void>;
+  updateProject: (
+    projectId: string,
+    patch: Partial<Pick<Project, "name" | "description" | "progress" | "status" | "dueDate">>
+  ) => Promise<void>;
   addTask: (payload: {
     projectId: string;
     title: string;
@@ -57,6 +65,21 @@ type AppState = {
     assigneeId: string;
     dueDate: string;
   }) => Promise<void>;
+  updateTask: (
+    taskId: string,
+    patch: Partial<
+      Pick<
+        Task,
+        | "title"
+        | "description"
+        | "priority"
+        | "assigneeId"
+        | "dueDate"
+        | "status"
+        | "boardColumn"
+      >
+    >
+  ) => Promise<void>;
   moveTask: (taskId: string, status: Status, boardColumn: string) => Promise<void>;
   toggleSubtask: (subtaskId: string) => Promise<void>;
   addSubtask: (taskId: string, title: string, assigneeId: string) => Promise<void>;
@@ -79,6 +102,9 @@ const defaultSettings: AppSettings = {
   notifications: true,
   compactMode: false,
   theme: "light",
+  themePreset: "mist",
+  denseTables: false,
+  showBoardHints: true,
 };
 
 async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
@@ -96,7 +122,9 @@ async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
   users: [],
   teams: [],
   projects: [],
@@ -106,6 +134,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   sprints: [],
   tickets: [],
   settings: defaultSettings,
+  rolePermissions: seedRolePermissions,
   session: null,
   hydrated: false,
   bootstrapping: false,
@@ -216,6 +245,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
+  updateRolePermissions: (role, modules) => {
+    set((state) => ({
+      rolePermissions: {
+        ...state.rolePermissions,
+        [role]: modules,
+      },
+    }));
+  },
+
   addUser: async (payload) => {
     const data = await jsonFetch<{ user: User }>("/api/users", {
       method: "POST",
@@ -270,12 +308,34 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
+  updateProject: async (projectId, patch) => {
+    const data = await jsonFetch<{ project: Project }>("/api/projects", {
+      method: "PATCH",
+      body: JSON.stringify({ id: projectId, ...patch }),
+    });
+    set((state) => ({
+      projects: state.projects.map((p) =>
+        p.id === projectId ? data.project : p
+      ),
+    }));
+  },
+
   addTask: async (payload) => {
     const data = await jsonFetch<{ task: Task }>("/api/tasks", {
       method: "POST",
       body: JSON.stringify(payload),
     });
     set((state) => ({ tasks: [data.task, ...state.tasks] }));
+  },
+
+  updateTask: async (taskId, patch) => {
+    const data = await jsonFetch<{ task: Task }>("/api/tasks", {
+      method: "PATCH",
+      body: JSON.stringify({ id: taskId, ...patch }),
+    });
+    set((state) => ({
+      tasks: state.tasks.map((t) => (t.id === taskId ? data.task : t)),
+    }));
   },
 
   moveTask: async (taskId, status, boardColumn) => {
@@ -363,6 +423,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   resetDemo: async () => {
     await get().bootstrap();
   },
-}));
+}),
+    {
+      name: "lottae-role-prefs",
+      partialize: (state) => ({
+        rolePermissions: state.rolePermissions,
+      }),
+    }
+  )
+);
 
 export const DEMO_PASSWORD = "demo1234";
