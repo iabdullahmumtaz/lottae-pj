@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #f6f8f8;
+  color: #172026;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(21, 127, 144, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ant-btn-primary {
+  box-shadow: 0 8px 20px -10px rgba(21, 127, 144, 0.7) !important;
+}
+
+.lottae-panel {
+  @apply rounded-2xl border border-brand-100 bg-white/85 shadow-panel backdrop-blur;
+}

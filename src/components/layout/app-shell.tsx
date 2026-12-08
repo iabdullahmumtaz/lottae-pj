@@ -1,0 +1,200 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Button, Drawer } from "antd";
+import { motion } from "framer-motion";
+import {
+  Archive,
+  ChartColumn,
+  CheckSquare,
+  Columns3,
+  FolderKanban,
+  LayoutDashboard,
+  LifeBuoy,
+  ListTree,
+  LogOut,
+  Menu,
+  Rocket,
+  Settings,
+  Shield,
+  Users,
+  UsersRound,
+  X,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { canAccess, navItems } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
+
+const icons = {
+  LayoutDashboard,
+  FolderKanban,
+  CheckSquare,
+  ListTree,
+  Columns3,
+  Rocket,
+  UsersRound,
+  Users,
+  Shield,
+  ChartColumn,
+  Archive,
+  LifeBuoy,
+  Settings,
+};
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const session = useAppStore((s) => s.session);
+  const hydrated = useAppStore((s) => s.hydrated);
+  const signOut = useAppStore((s) => s.signOut);
+  const companyName = useAppStore((s) => s.settings.companyName);
+  const [open, setOpen] = useState(false);
+
+  const links = useMemo(
+    () =>
+      navItems.filter((item) => canAccess(session?.role, item.module)),
+    [session?.role]
+  );
+
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-mesh-light">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    router.replace("/sign-in");
+    return null;
+  }
+
+  const Nav = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+      {links.map((item) => {
+        const Icon = icons[item.icon];
+        const active =
+          pathname === item.href || pathname.startsWith(`${item.href}/`);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={cn(
+              "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+              active
+                ? "bg-brand-600 text-white shadow-soft"
+                : "text-ink-600 hover:bg-brand-50 hover:text-brand-800"
+            )}
+          >
+            <Icon
+              className={cn(
+                "h-4 w-4",
+                active ? "text-accent" : "text-brand-600 group-hover:text-brand-700"
+              )}
+            />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen bg-mesh-light text-ink-900">
+      <div className="mx-auto flex min-h-screen max-w-[1600px]">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-100/80 bg-white/80 backdrop-blur-xl lg:flex">
+          <div className="border-b border-brand-100 px-5 py-5">
+            <Link href="/dashboard" className="block">
+              <p className="font-display text-2xl tracking-tight text-ink-900">
+                lottae<span className="text-brand-600">.</span>
+              </p>
+              <p className="mt-1 text-xs text-ink-500">{companyName}</p>
+            </Link>
+          </div>
+          <Nav />
+          <div className="border-t border-brand-100 p-4">
+            <div className="mb-3 flex items-center gap-3 rounded-xl bg-brand-50/80 px-3 py-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                {session.avatar}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{session.name}</p>
+                <p className="truncate text-xs text-ink-500">{session.role}</p>
+              </div>
+            </div>
+            <Button
+              block
+              icon={<LogOut className="h-4 w-4" />}
+              onClick={() => {
+                signOut();
+                router.push("/sign-in");
+              }}
+            >
+              Sign out
+            </Button>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-brand-100/70 bg-white/75 px-4 py-3 backdrop-blur-xl lg:px-8">
+            <div className="flex items-center gap-3">
+              <Button
+                className="lg:!hidden"
+                type="text"
+                icon={<Menu className="h-5 w-5" />}
+                onClick={() => setOpen(true)}
+              />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
+                  Work OS
+                </p>
+                <p className="text-sm text-ink-500">
+                  Plan, board, and ship in one lean flow.
+                </p>
+              </div>
+            </div>
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="rounded-full bg-accent/80 px-3 py-1 text-xs font-semibold text-ink-900">
+                Demo mode
+              </span>
+            </div>
+          </header>
+
+          <motion.main
+            key={pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28 }}
+            className="flex-1 px-4 py-6 lg:px-8 lg:py-8"
+          >
+            {children}
+          </motion.main>
+        </div>
+      </div>
+
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        placement="left"
+        width={280}
+        closable={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between border-b border-brand-100 px-4 py-4">
+            <p className="font-display text-xl">lottae.</p>
+            <Button
+              type="text"
+              icon={<X className="h-4 w-4" />}
+              onClick={() => setOpen(false)}
+            />
+          </div>
+          <Nav onNavigate={() => setOpen(false)} />
+        </div>
+      </Drawer>
+    </div>
+  );
+}
