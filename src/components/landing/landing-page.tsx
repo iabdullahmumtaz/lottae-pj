@@ -101,7 +101,7 @@ export function LandingPage() {
             </Link>
           </motion.div>
           <p className="mt-4 text-xs text-ink-400">
-            Demo login: admin@lottae.app / demo1234
+            Demo admin: Ayesha Khan · admin@lottae.app / demo1234
           </p>
         </div>
 

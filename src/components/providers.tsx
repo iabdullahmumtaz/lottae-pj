@@ -1,9 +1,10 @@
 "use client";
 
 import { AntdRegistry } from "@ant-design/nextjs-registry";
-import { ConfigProvider, App as AntApp } from "antd";
+import { App as AntApp, ConfigProvider } from "antd";
 import NextTopLoader from "nextjs-toploader";
 import { useEffect } from "react";
+import { Toaster } from "sonner";
 import { useAppStore } from "@/store/app-store";
 
 const theme = {
@@ -37,15 +38,14 @@ const theme = {
 };
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const setHydrated = useAppStore((s) => s.setHydrated);
+  const bootstrap = useAppStore((s) => s.bootstrap);
   const hydrated = useAppStore((s) => s.hydrated);
 
   useEffect(() => {
     if (!hydrated) {
-      // Persist may already have rehydrated; force flag for SSR edge cases.
-      useAppStore.persist.rehydrate().then(() => setHydrated(true));
+      void bootstrap();
     }
-  }, [hydrated, setHydrated]);
+  }, [bootstrap, hydrated]);
 
   return (
     <AntdRegistry>
@@ -56,6 +56,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
             height={3}
             showSpinner={false}
             shadow="0 0 12px #1aa3b3"
+          />
+          <Toaster
+            richColors
+            position="top-right"
+            closeButton
+            toastOptions={{
+              className: "font-sans",
+            }}
           />
           {children}
         </AntApp>

@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Form, Input, Select, Space } from "antd";
 import { useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
+import { notify } from "@/lib/toast";
 import { DEMO_PASSWORD, useAppStore } from "@/store/app-store";
 
 const demos = [
-  { label: "Admin", email: "admin@lottae.app" },
+  { label: "Admin — Ayesha Khan", email: "admin@lottae.app" },
   { label: "Project Manager", email: "pm@lottae.app" },
   { label: "Developer", email: "dev@lottae.app" },
   { label: "Client", email: "client@lottae.app" },
@@ -24,12 +25,14 @@ export default function SignInPage() {
   const onFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
     setError("");
-    const result = signIn(values.email, values.password);
+    const result = await signIn(values.email, values.password);
     setLoading(false);
     if (!result.ok) {
       setError(result.message);
+      notify.error(result.message);
       return;
     }
+    notify.success(result.message);
     router.push("/dashboard");
   };
 
@@ -73,14 +76,14 @@ export default function SignInPage() {
             { type: "email", message: "Enter a valid email" },
           ]}
         >
-          <Input size="large" placeholder="you@company.com" />
+          <Input size="large" placeholder="you@company.com" autoComplete="email" />
         </Form.Item>
         <Form.Item
           label="Password"
           name="password"
           rules={[{ required: true, message: "Password is required" }]}
         >
-          <Input.Password size="large" placeholder="••••••••" />
+          <Input.Password size="large" placeholder="••••••••" autoComplete="current-password" />
         </Form.Item>
         <Button
           type="primary"

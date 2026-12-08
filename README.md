@@ -1,27 +1,38 @@
 # Lottae Demo — Lean Assignment App
 
-A fast, presentable project-management demo inspired by Jira / Trello / ClickUp.
+Fast project-management demo (Jira / Trello / ClickUp style) backed by **Supabase Postgres** + **Prisma**, ready for **Vercel**.
 
 ## Features
 
-- Landing page with Three.js hero
-- Sign in / Sign up with role-aware navigation
-- Dashboard, Users, Roles & permissions
-- Projects, Tasks, Subtasks
-- Kanban Boards (drag cards to change status)
-- Sprints, Teams, Reports
-- Archived restore flow
-- Settings + Support tickets
-- Local mock data via Zustand (no heavy backend)
+- Landing page with Three.js hero (lazy-loaded)
+- Sign in / Sign up with JWT cookie sessions
+- Role-aware navigation (Admin, PM, Scrum Master, Lead, QA, Developer, Client)
+- Dashboard, Users, Roles, Projects, Tasks, Subtasks
+- Kanban boards with drag status updates
+- Sprints, Teams, Reports, Archived, Support, Settings
+- Sonner toast notifications
+- Mobile-responsive shell and tables
 
 ## Stack
 
-Next.js 15 · React 19 · Tailwind · Ant Design · RizzUI-ready · Framer Motion · Three.js · Zustand · Turbopack
+Next.js 15 · React 19 · Tailwind · Ant Design · RizzUI · Framer Motion · Three.js · Zustand · Prisma · Supabase · Sonner
 
-## Quick start
+## Setup
+
+1. Copy env:
+
+```bash
+cp .env.example .env
+```
+
+2. Fill `DATABASE_URL`, `DIRECT_URL`, and `AUTH_SECRET`.
+
+3. Install + push schema + seed:
 
 ```bash
 pnpm install
+pnpm db:push
+pnpm db:seed
 pnpm dev
 ```
 
@@ -29,20 +40,26 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Demo accounts
 
-Password for all: `demo1234`
+Password for all seeded users: `demo1234`
 
-| Role            | Email             |
-|-----------------|-------------------|
-| Admin           | admin@lottae.app  |
-| Project Manager | pm@lottae.app     |
-| Developer       | dev@lottae.app    |
-| Client          | client@lottae.app |
+| Role | Name | Email |
+|------|------|-------|
+| Admin | Ayesha Khan | admin@lottae.app |
+| Project Manager | Bilal Ahmed | pm@lottae.app |
+| Scrum Master | Sara Malik | scrum@lottae.app |
+| Team Lead | Omar Farooq | lead@lottae.app |
+| QA Engineer | Hina Raza | qa@lottae.app |
+| Developer | Zain Ali | dev@lottae.app |
+| Client | Nadia Client | client@lottae.app |
 
-## Presentable flow
+## Vercel
 
-1. Open landing → Launch workspace / Sign in
-2. Dashboard pulse
-3. Create or browse Projects → open Board → drag cards
-4. Tasks / Subtasks / Sprints / Teams
-5. Users & Roles
-6. Reports, Archived, Support, Settings
+1. Import the GitHub repo.
+2. Add env vars: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`.
+3. Deploy. Build runs `prisma generate` automatically.
+
+Use the **transaction pooler** URL (`6543` + `pgbouncer=true`) for `DATABASE_URL` on Vercel.
+
+## Security note
+
+Never commit `.env`. If database credentials were shared in chat or screenshots, rotate the Supabase password.

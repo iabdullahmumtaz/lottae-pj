@@ -48,6 +48,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const session = useAppStore((s) => s.session);
   const hydrated = useAppStore((s) => s.hydrated);
+  const bootstrapError = useAppStore((s) => s.bootstrapError);
+  const bootstrap = useAppStore((s) => s.bootstrap);
   const signOut = useAppStore((s) => s.signOut);
   const companyName = useAppStore((s) => s.settings.companyName);
   const [open, setOpen] = useState(false);
@@ -60,8 +62,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-mesh-light">
+      <div className="flex min-h-screen items-center justify-center bg-mesh-light px-4">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (bootstrapError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-mesh-light px-4">
+        <div className="lottae-panel max-w-md p-6 text-center">
+          <h2 className="font-display text-2xl">Database not ready</h2>
+          <p className="mt-2 text-sm text-ink-500">{bootstrapError}</p>
+          <Button className="mt-4" type="primary" onClick={() => void bootstrap()}>
+            Retry
+          </Button>
+        </div>
       </div>
     );
   }
@@ -128,8 +144,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Button
               block
               icon={<LogOut className="h-4 w-4" />}
-              onClick={() => {
-                signOut();
+              onClick={async () => {
+                await signOut();
                 router.push("/sign-in");
               }}
             >

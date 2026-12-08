@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Form, Input, Select } from "antd";
 import { useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
+import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
 import type { Role } from "@/types";
 
@@ -26,7 +27,7 @@ export default function SignUpPage() {
   return (
     <AuthCard
       title="Create your space"
-      subtitle="Join Acme Inc. demo company with a role that fits your flow."
+      subtitle="Join Acme Inc. with a role that fits your flow."
       footer={
         <p>
           Already have an account?{" "}
@@ -42,15 +43,17 @@ export default function SignUpPage() {
       <Form
         layout="vertical"
         requiredMark={false}
-        onFinish={(values) => {
+        onFinish={async (values) => {
           setLoading(true);
           setError("");
-          const result = signUp(values);
+          const result = await signUp(values);
           setLoading(false);
           if (!result.ok) {
             setError(result.message);
+            notify.error(result.message);
             return;
           }
+          notify.success(result.message);
           router.push("/dashboard");
         }}
         initialValues={{ role: "Developer" }}

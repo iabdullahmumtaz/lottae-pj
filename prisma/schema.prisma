@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  Admin
+  ProjectManager
+  ScrumMaster
+  TeamLead
+  QAEngineer
+  Developer
+  Client
+}
+
+enum ProjectStatus {
+  Active
+  OnHold
+  Completed
+  Archived
+}
+
+enum TaskStatus {
+  Backlog
+  Todo
+  InProgress
+  InReview
+  Done
+  Blocked
+}
+
+enum Priority {
+  Low
+  Medium
+  High
+  Critical
+}
+
+enum SprintStatus {
+  Planning
+  Active
+  Completed
+}
+
+enum TicketStatus {
+  Open
+  InProgress
+  Resolved
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(Developer)
+  avatar       String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  teamMemberships TeamMember[]
+  ownedProjects   Project[]    @relation("ProjectOwner")
+  ledTeams        Team[]       @relation("TeamLead")
+  assignedTasks   Task[]       @relation("TaskAssignee")
+  reportedTasks   Task[]       @relation("TaskReporter")
+  subtasks        Subtask[]
+  tickets         SupportTicket[]
+
+  @@index([role])
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  color       String
+  leadId      String
+  lead        User     @relation("TeamLead", fields: [leadId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members  TeamMember[]
+  projects Project[]
+}
+
+model TeamMember {
+  teamId String
+  userId String
+  team   Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  key         String        @unique
+  description String
+  status      ProjectStatus @default(Active)
+  progress    Int           @default(0)
+  ownerId     String
+  owner       User          @relation("ProjectOwner", fields: [ownerId], references: [id])
+  teamId      String
+  team        Team          @relation(fields: [teamId], references: [id])
+  startDate   DateTime
+  dueDate     DateTime
+  tags        String[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tasks   Task[]
+  boards  Board[]
+  sprints Sprint[]
+
+  @@index([status])
+}
+
+model Board {
+  id        String   @id @default(cuid())
+  name      String
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  columns   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Sprint {
+  id        String       @id @default(cuid())
+  name      String
+  goal      String
+  status    SprintStatus @default(Planning)
+  projectId String
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  tasks Task[]
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String
+  status      TaskStatus @default(Todo)
+  priority    Priority   @default(Medium)
+  boardColumn String     @default("col_todo")
+  labels      String[]
+  archived    Boolean    @default(false)
+  dueDate     DateTime
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assigneeId  String
+  assignee    User       @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  reporterId  String
+  reporter    User       @relation("TaskReporter", fields: [reporterId], references: [id])
+  sprintId    String?
+  sprint      Sprint?    @relation(fields: [sprintId], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  subtasks Subtask[]
+
+  @@index([projectId, archived])
+  @@index([status])
+}
+
+model Subtask {
+  id         String   @id @default(cuid())
+  title      String
+  done       Boolean  @default(false)
+  taskId     String
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  assigneeId String
+  assignee   User     @relation(fields: [assigneeId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SupportTicket {
+  id          String       @id @default(cuid())
+  subject     String
+  message     String
+  status      TicketStatus @default(Open)
+  priority    Priority     @default(Medium)
+  requesterId String
+  requester   User         @relation(fields: [requesterId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model AppSettings {
+  id            String  @id @default("default")
+  companyName   String  @default("Acme Inc.")
+  timezone      String  @default("Asia/Karachi")
+  weekStartsOn  String  @default("Monday")
+  notifications Boolean @default(true)
+  compactMode   Boolean @default(false)
+  theme         String  @default("light")
+}

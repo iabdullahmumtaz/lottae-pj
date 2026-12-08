@@ -1,12 +1,13 @@
 "use client";
 
-import { Button, Form, Input, Modal, Select, Switch, Table, message } from "antd";
+import { Button, Form, Input, Modal, Select, Switch, Table } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ModuleGuard } from "@/components/layout/module-guard";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill } from "@/components/ui/badge-pill";
 import { canAccess } from "@/lib/permissions";
+import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
 import type { Role } from "@/types";
 
@@ -35,8 +36,7 @@ export default function UsersPage() {
     () =>
       users.map((user) => ({
         key: user.id,
-        ...user,
-      })),
+        ...user})),
     [users]
   );
 
@@ -72,8 +72,7 @@ export default function UsersPage() {
                     <p className="text-xs text-ink-500">{row.email}</p>
                   </div>
                 </div>
-              ),
-            },
+              )},
             {
               title: "Role",
               dataIndex: "role",
@@ -88,8 +87,7 @@ export default function UsersPage() {
                   />
                 ) : (
                   <BadgePill>{value}</BadgePill>
-                ),
-            },
+                )},
             {
               title: "Active",
               render: (_, row) => (
@@ -98,8 +96,7 @@ export default function UsersPage() {
                   disabled={!canManage || row.id === session?.id}
                   onChange={() => toggleUserActive(row.id)}
                 />
-              ),
-            },
+              )},
           ]}
         />
       </div>
@@ -116,11 +113,17 @@ export default function UsersPage() {
           layout="vertical"
           className="mt-4"
           initialValues={{ role: "Developer", password: "demo1234" }}
-          onFinish={(values) => {
-            addUser(values);
-            message.success("User invited");
-            setOpen(false);
-            form.resetFields();
+          onFinish={async (values) => {
+            try {
+              await addUser(values);
+              notify.success("User invited");
+              setOpen(false);
+              form.resetFields();
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Could not invite user"
+              );
+            }
           }}
         >
           <Form.Item name="name" label="Name" rules={[{ required: true }]}>

@@ -1,20 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import {
-  DEMO_PASSWORD,
-  seedBoards,
-  seedProjects,
-  seedSettings,
-  seedSprints,
-  seedSubtasks,
-  seedTasks,
-  seedTeams,
-  seedTickets,
-  seedUsers,
-} from "@/data/seed";
-import { uid } from "@/lib/utils";
 import type {
   AppSettings,
   Board,
@@ -43,23 +29,26 @@ type AppState = {
   settings: AppSettings;
   session: SessionUser | null;
   hydrated: boolean;
+  bootstrapping: boolean;
+  bootstrapError: string | null;
+  bootstrap: () => Promise<void>;
   setHydrated: (value: boolean) => void;
-  signIn: (email: string, password: string) => { ok: boolean; message: string };
+  signIn: (email: string, password: string) => Promise<{ ok: boolean; message: string }>;
   signUp: (payload: {
     name: string;
     email: string;
     password: string;
     role: Role;
-  }) => { ok: boolean; message: string };
-  signOut: () => void;
-  updateSettings: (patch: Partial<AppSettings>) => void;
+  }) => Promise<{ ok: boolean; message: string }>;
+  signOut: () => Promise<void>;
+  updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   addUser: (payload: Omit<User, "id" | "avatar" | "active" | "teamIds"> & {
     teamIds?: string[];
-  }) => void;
-  updateUserRole: (userId: string, role: Role) => void;
-  toggleUserActive: (userId: string) => void;
-  addProject: (payload: Omit<Project, "id" | "progress" | "status">) => void;
-  updateProjectStatus: (projectId: string, status: Project["status"]) => void;
+  }) => Promise<void>;
+  updateUserRole: (userId: string, role: Role) => Promise<void>;
+  toggleUserActive: (userId: string) => Promise<void>;
+  addProject: (payload: Omit<Project, "id" | "progress" | "status">) => Promise<void>;
+  updateProjectStatus: (projectId: string, status: Project["status"]) => Promise<void>;
   addTask: (payload: {
     projectId: string;
     title: string;
@@ -67,263 +56,313 @@ type AppState = {
     priority: Priority;
     assigneeId: string;
     dueDate: string;
-  }) => void;
-  moveTask: (taskId: string, status: Status, boardColumn: string) => void;
-  toggleSubtask: (subtaskId: string) => void;
-  addSubtask: (taskId: string, title: string, assigneeId: string) => void;
-  archiveTask: (taskId: string) => void;
-  restoreTask: (taskId: string) => void;
-  archiveProject: (projectId: string) => void;
-  restoreProject: (projectId: string) => void;
-  addTicket: (subject: string, message: string, priority: Priority) => void;
+  }) => Promise<void>;
+  moveTask: (taskId: string, status: Status, boardColumn: string) => Promise<void>;
+  toggleSubtask: (subtaskId: string) => Promise<void>;
+  addSubtask: (taskId: string, title: string, assigneeId: string) => Promise<void>;
+  archiveTask: (taskId: string) => Promise<void>;
+  restoreTask: (taskId: string) => Promise<void>;
+  archiveProject: (projectId: string) => Promise<void>;
+  restoreProject: (projectId: string) => Promise<void>;
+  addTicket: (subject: string, message: string, priority: Priority) => Promise<void>;
   updateTicketStatus: (
     ticketId: string,
     status: SupportTicket["status"]
-  ) => void;
-  resetDemo: () => void;
+  ) => Promise<void>;
+  resetDemo: () => Promise<void>;
 };
 
-function toSession(user: User): SessionUser {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    avatar: user.avatar,
-    teamIds: user.teamIds,
-    active: user.active,
-  };
+const defaultSettings: AppSettings = {
+  companyName: "Acme Inc.",
+  timezone: "Asia/Karachi",
+  weekStartsOn: "Monday",
+  notifications: true,
+  compactMode: false,
+  theme: "light",
+};
+
+async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Request failed");
+  }
+  return data as T;
 }
 
-const initialState = {
-  users: seedUsers,
-  teams: seedTeams,
-  projects: seedProjects,
-  tasks: seedTasks,
-  subtasks: seedSubtasks,
-  boards: seedBoards,
-  sprints: seedSprints,
-  tickets: seedTickets,
-  settings: seedSettings,
-  session: null as SessionUser | null,
-};
+export const useAppStore = create<AppState>((set, get) => ({
+  users: [],
+  teams: [],
+  projects: [],
+  tasks: [],
+  subtasks: [],
+  boards: [],
+  sprints: [],
+  tickets: [],
+  settings: defaultSettings,
+  session: null,
+  hydrated: false,
+  bootstrapping: false,
+  bootstrapError: null,
 
-export const useAppStore = create<AppState>()(
-  persist(
-    (set, get) => ({
-      ...initialState,
-      hydrated: false,
-      setHydrated: (value) => set({ hydrated: value }),
-      signIn: (email, password) => {
-        const user = get().users.find(
-          (u) => u.email.toLowerCase() === email.toLowerCase()
-        );
-        if (!user || user.password !== password) {
-          return { ok: false, message: "Invalid email or password." };
-        }
-        if (!user.active) {
-          return { ok: false, message: "This account is deactivated." };
-        }
-        set({ session: toSession(user) });
-        return { ok: true, message: "Welcome back." };
-      },
-      signUp: ({ name, email, password, role }) => {
-        const exists = get().users.some(
-          (u) => u.email.toLowerCase() === email.toLowerCase()
-        );
-        if (exists) {
-          return { ok: false, message: "Email already registered." };
-        }
-        const user: User = {
-          id: uid("u"),
-          name,
-          email,
-          password,
-          role,
-          avatar: name
-            .split(" ")
-            .map((p) => p[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase(),
-          teamIds: [],
-          active: true,
-        };
-        set((state) => ({
-          users: [...state.users, user],
-          session: toSession(user),
-        }));
-        return { ok: true, message: "Account created." };
-      },
-      signOut: () => set({ session: null }),
-      updateSettings: (patch) =>
-        set((state) => ({ settings: { ...state.settings, ...patch } })),
-      addUser: (payload) =>
-        set((state) => ({
-          users: [
-            ...state.users,
-            {
-              id: uid("u"),
-              avatar: payload.name
-                .split(" ")
-                .map((p) => p[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase(),
-              active: true,
-              teamIds: payload.teamIds ?? [],
-              ...payload,
-            },
-          ],
-        })),
-      updateUserRole: (userId, role) =>
-        set((state) => ({
-          users: state.users.map((u) =>
-            u.id === userId ? { ...u, role } : u
-          ),
-          session:
-            state.session?.id === userId
-              ? { ...state.session, role }
-              : state.session,
-        })),
-      toggleUserActive: (userId) =>
-        set((state) => ({
-          users: state.users.map((u) =>
-            u.id === userId ? { ...u, active: !u.active } : u
-          ),
-        })),
-      addProject: (payload) =>
-        set((state) => ({
-          projects: [
-            ...state.projects,
-            {
-              ...payload,
-              id: uid("p"),
-              progress: 0,
-              status: "Active",
-            },
-          ],
-        })),
-      updateProjectStatus: (projectId, status) =>
-        set((state) => ({
-          projects: state.projects.map((p) =>
-            p.id === projectId ? { ...p, status } : p
-          ),
-        })),
-      addTask: (payload) =>
-        set((state) => ({
-          tasks: [
-            ...state.tasks,
-            {
-              id: uid("task"),
-              projectId: payload.projectId,
-              title: payload.title,
-              description: payload.description,
-              status: "Todo",
-              priority: payload.priority,
-              assigneeId: payload.assigneeId,
-              reporterId: state.session?.id ?? "u_admin",
-              boardColumn: "col_todo",
-              dueDate: payload.dueDate,
-              labels: ["new"],
-              archived: false,
-            },
-          ],
-        })),
-      moveTask: (taskId, status, boardColumn) =>
-        set((state) => ({
-          tasks: state.tasks.map((t) =>
-            t.id === taskId ? { ...t, status, boardColumn } : t
-          ),
-        })),
-      toggleSubtask: (subtaskId) =>
-        set((state) => ({
-          subtasks: state.subtasks.map((s) =>
-            s.id === subtaskId ? { ...s, done: !s.done } : s
-          ),
-        })),
-      addSubtask: (taskId, title, assigneeId) =>
-        set((state) => ({
-          subtasks: [
-            ...state.subtasks,
-            { id: uid("st"), taskId, title, done: false, assigneeId },
-          ],
-        })),
-      archiveTask: (taskId) =>
-        set((state) => ({
-          tasks: state.tasks.map((t) =>
-            t.id === taskId ? { ...t, archived: true } : t
-          ),
-        })),
-      restoreTask: (taskId) =>
-        set((state) => ({
-          tasks: state.tasks.map((t) =>
-            t.id === taskId ? { ...t, archived: false } : t
-          ),
-        })),
-      archiveProject: (projectId) =>
-        set((state) => ({
-          projects: state.projects.map((p) =>
-            p.id === projectId ? { ...p, status: "Archived" } : p
-          ),
-        })),
-      restoreProject: (projectId) =>
-        set((state) => ({
-          projects: state.projects.map((p) =>
-            p.id === projectId ? { ...p, status: "Active" } : p
-          ),
-        })),
-      addTicket: (subject, message, priority) =>
-        set((state) => ({
-          tickets: [
-            {
-              id: uid("sup"),
-              subject,
-              message,
-              status: "Open",
-              priority,
-              requesterId: state.session?.id ?? "u_client",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.tickets,
-          ],
-        })),
-      updateTicketStatus: (ticketId, status) =>
-        set((state) => ({
-          tickets: state.tickets.map((t) =>
-            t.id === ticketId ? { ...t, status } : t
-          ),
-        })),
-      resetDemo: () =>
-        set({
-          ...initialState,
-          session: get().session
-            ? toSession(
-                seedUsers.find((u) => u.id === get().session?.id) ??
-                  seedUsers[0]
-              )
-            : null,
-        }),
-    }),
-    {
-      name: "lottae-demo-store",
-      partialize: (state) => ({
-        users: state.users,
-        teams: state.teams,
-        projects: state.projects,
-        tasks: state.tasks,
-        subtasks: state.subtasks,
-        boards: state.boards,
-        sprints: state.sprints,
-        tickets: state.tickets,
-        settings: state.settings,
-        session: state.session,
-      }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
-      },
+  setHydrated: (value) => set({ hydrated: value }),
+
+  bootstrap: async () => {
+    if (get().bootstrapping) return;
+    set({ bootstrapping: true, bootstrapError: null });
+    try {
+      const data = await jsonFetch<{
+        ok: boolean;
+        session: SessionUser | null;
+        users: User[];
+        teams: Team[];
+        projects: Project[];
+        tasks: Task[];
+        subtasks: Subtask[];
+        boards: Board[];
+        sprints: Sprint[];
+        tickets: SupportTicket[];
+        settings: AppSettings;
+        message?: string;
+      }>("/api/bootstrap");
+
+      set({
+        session: data.session,
+        users: data.users,
+        teams: data.teams,
+        projects: data.projects,
+        tasks: data.tasks,
+        subtasks: data.subtasks,
+        boards: data.boards,
+        sprints: data.sprints,
+        tickets: data.tickets,
+        settings: data.settings,
+        hydrated: true,
+        bootstrapping: false,
+        bootstrapError: null,
+      });
+    } catch (error) {
+      set({
+        hydrated: true,
+        bootstrapping: false,
+        bootstrapError:
+          error instanceof Error
+            ? error.message
+            : "Failed to load workspace data.",
+      });
     }
-  )
-);
+  },
 
-export { DEMO_PASSWORD };
+  signIn: async (email, password) => {
+    try {
+      const data = await jsonFetch<{
+        ok: boolean;
+        message: string;
+        session: SessionUser;
+      }>("/api/auth/sign-in", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      set({ session: data.session });
+      await get().bootstrap();
+      return { ok: true, message: data.message };
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          error instanceof Error ? error.message : "Invalid email or password.",
+      };
+    }
+  },
+
+  signUp: async (payload) => {
+    try {
+      const data = await jsonFetch<{
+        ok: boolean;
+        message: string;
+        session: SessionUser;
+      }>("/api/auth/sign-up", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      set({ session: data.session });
+      await get().bootstrap();
+      return { ok: true, message: data.message };
+    } catch (error) {
+      return {
+        ok: false,
+        message: error instanceof Error ? error.message : "Sign up failed.",
+      };
+    }
+  },
+
+  signOut: async () => {
+    await fetch("/api/auth/sign-out", { method: "POST" });
+    set({ session: null });
+  },
+
+  updateSettings: async (patch) => {
+    const next = { ...get().settings, ...patch };
+    set({ settings: next });
+    await jsonFetch("/api/settings", {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  },
+
+  addUser: async (payload) => {
+    const data = await jsonFetch<{ user: User }>("/api/users", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    set((state) => ({ users: [...state.users, data.user] }));
+  },
+
+  updateUserRole: async (userId, role) => {
+    const data = await jsonFetch<{ user: User }>("/api/users", {
+      method: "PATCH",
+      body: JSON.stringify({ id: userId, role }),
+    });
+    set((state) => ({
+      users: state.users.map((u) => (u.id === userId ? data.user : u)),
+      session:
+        state.session?.id === userId
+          ? { ...state.session, role: data.user.role }
+          : state.session,
+    }));
+  },
+
+  toggleUserActive: async (userId) => {
+    const current = get().users.find((u) => u.id === userId);
+    if (!current) return;
+    const data = await jsonFetch<{ user: User }>("/api/users", {
+      method: "PATCH",
+      body: JSON.stringify({ id: userId, active: !current.active }),
+    });
+    set((state) => ({
+      users: state.users.map((u) => (u.id === userId ? data.user : u)),
+    }));
+  },
+
+  addProject: async (payload) => {
+    const data = await jsonFetch<{ project: Project }>("/api/projects", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    set((state) => ({ projects: [...state.projects, data.project] }));
+  },
+
+  updateProjectStatus: async (projectId, status) => {
+    const data = await jsonFetch<{ project: Project }>("/api/projects", {
+      method: "PATCH",
+      body: JSON.stringify({ id: projectId, status }),
+    });
+    set((state) => ({
+      projects: state.projects.map((p) =>
+        p.id === projectId ? data.project : p
+      ),
+    }));
+  },
+
+  addTask: async (payload) => {
+    const data = await jsonFetch<{ task: Task }>("/api/tasks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    set((state) => ({ tasks: [data.task, ...state.tasks] }));
+  },
+
+  moveTask: async (taskId, status, boardColumn) => {
+    set((state) => ({
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { ...t, status, boardColumn } : t
+      ),
+    }));
+    await jsonFetch("/api/tasks", {
+      method: "PATCH",
+      body: JSON.stringify({ id: taskId, status, boardColumn }),
+    });
+  },
+
+  toggleSubtask: async (subtaskId) => {
+    set((state) => ({
+      subtasks: state.subtasks.map((s) =>
+        s.id === subtaskId ? { ...s, done: !s.done } : s
+      ),
+    }));
+    await jsonFetch("/api/subtasks", {
+      method: "PATCH",
+      body: JSON.stringify({ id: subtaskId }),
+    });
+  },
+
+  addSubtask: async (taskId, title, assigneeId) => {
+    const data = await jsonFetch<{ subtask: Subtask }>("/api/subtasks", {
+      method: "POST",
+      body: JSON.stringify({ taskId, title, assigneeId }),
+    });
+    set((state) => ({ subtasks: [...state.subtasks, data.subtask] }));
+  },
+
+  archiveTask: async (taskId) => {
+    set((state) => ({
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { ...t, archived: true } : t
+      ),
+    }));
+    await jsonFetch("/api/tasks", {
+      method: "PATCH",
+      body: JSON.stringify({ id: taskId, archived: true }),
+    });
+  },
+
+  restoreTask: async (taskId) => {
+    set((state) => ({
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { ...t, archived: false } : t
+      ),
+    }));
+    await jsonFetch("/api/tasks", {
+      method: "PATCH",
+      body: JSON.stringify({ id: taskId, archived: false }),
+    });
+  },
+
+  archiveProject: async (projectId) => {
+    await get().updateProjectStatus(projectId, "Archived");
+  },
+
+  restoreProject: async (projectId) => {
+    await get().updateProjectStatus(projectId, "Active");
+  },
+
+  addTicket: async (subject, message, priority) => {
+    const data = await jsonFetch<{ ticket: SupportTicket }>("/api/support", {
+      method: "POST",
+      body: JSON.stringify({ subject, message, priority }),
+    });
+    set((state) => ({ tickets: [data.ticket, ...state.tickets] }));
+  },
+
+  updateTicketStatus: async (ticketId, status) => {
+    const data = await jsonFetch<{ ticket: SupportTicket }>("/api/support", {
+      method: "PATCH",
+      body: JSON.stringify({ id: ticketId, status }),
+    });
+    set((state) => ({
+      tickets: state.tickets.map((t) => (t.id === ticketId ? data.ticket : t)),
+    }));
+  },
+
+  resetDemo: async () => {
+    await get().bootstrap();
+  },
+}));
+
+export const DEMO_PASSWORD = "demo1234";

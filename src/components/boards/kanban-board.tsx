@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { useMemo } from "react";
 import { BadgePill, priorityTone } from "@/components/ui/badge-pill";
+import { notify } from "@/lib/toast";
 import { cn, formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import type { Board, Status } from "@/types";
@@ -33,7 +34,12 @@ export function KanbanBoard({ board }: { board: Board }) {
   ) => {
     event.preventDefault();
     const taskId = event.dataTransfer.getData("text/task-id");
-    if (taskId) moveTask(taskId, status, columnId);
+    if (!taskId) return;
+    void moveTask(taskId, status, columnId)
+      .then(() => notify.success(`Moved to ${status}`))
+      .catch((error) =>
+        notify.error(error instanceof Error ? error.message : "Move failed")
+      );
   };
 
   return (

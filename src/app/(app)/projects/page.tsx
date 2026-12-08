@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Form, Input, Modal, Progress, Select, Table, message } from "antd";
+import { Button, Form, Input, Modal, Progress, Select, Table } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, statusTone } from "@/components/ui/badge-pill";
+import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 
@@ -29,8 +30,7 @@ export default function ProjectsPage() {
             key: project.id,
             projectKey,
             owner: users.find((u) => u.id === project.ownerId)?.name ?? "—",
-            team: teams.find((t) => t.id === project.teamId)?.name ?? "—",
-          };
+            team: teams.find((t) => t.id === project.teamId)?.name ?? "—"};
         }),
     [projects, users, teams]
   );
@@ -64,29 +64,25 @@ export default function ProjectsPage() {
                   </Link>
                     <p className="text-xs text-ink-500">{row.projectKey}</p>
                 </div>
-              ),
-            },
+              )},
             {
               title: "Status",
               dataIndex: "status",
               render: (value: string) => (
                 <BadgePill tone={statusTone(value)}>{value}</BadgePill>
-              ),
-            },
+              )},
             {
               title: "Progress",
               dataIndex: "progress",
               render: (value: number) => (
                 <Progress percent={value} size="small" strokeColor="#157f90" />
-              ),
-            },
+              )},
             { title: "Owner", dataIndex: "owner" },
             { title: "Team", dataIndex: "team" },
             {
               title: "Due",
               dataIndex: "dueDate",
-              render: (value: string) => formatDate(value),
-            },
+              render: (value: string) => formatDate(value)},
             {
               title: "",
               width: 110,
@@ -94,8 +90,7 @@ export default function ProjectsPage() {
                 <Button size="small" onClick={() => archiveProject(row.id)}>
                   Archive
                 </Button>
-              ),
-            },
+              )},
           ]}
         />
       </div>
@@ -111,11 +106,17 @@ export default function ProjectsPage() {
           form={form}
           layout="vertical"
           className="mt-4"
-          onFinish={(values) => {
-            addProject(values);
-            message.success("Project created");
-            setOpen(false);
-            form.resetFields();
+          onFinish={async (values) => {
+            try {
+              await addProject(values);
+              notify.success("Project created");
+              setOpen(false);
+              form.resetFields();
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Could not create project"
+              );
+            }
           }}
         >
           <Form.Item name="name" label="Name" rules={[{ required: true }]}>

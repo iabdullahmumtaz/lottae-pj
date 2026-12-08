@@ -44,3 +44,17 @@ body {
 .lottae-panel {
   @apply rounded-2xl border border-brand-100 bg-white/85 shadow-panel backdrop-blur;
 }
+
+.lottae-table-wrap {
+  @apply overflow-x-auto -mx-1 px-1;
+}
+
+@media (max-width: 640px) {
+  .ant-table {
+    font-size: 12px;
+  }
+
+  .ant-btn {
+    min-height: 40px;
+  }
+}

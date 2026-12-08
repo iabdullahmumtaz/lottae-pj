@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Checkbox, Form, Input, Modal, Select, Table, message } from "antd";
+import { Button, Checkbox, Form, Input, Modal, Select, Table } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill } from "@/components/ui/badge-pill";
+import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
 
 export default function SubtasksPage() {
@@ -22,8 +23,7 @@ export default function SubtasksPage() {
         key: st.id,
         ...st,
         task: tasks.find((t) => t.id === st.taskId)?.title ?? "—",
-        assignee: users.find((u) => u.id === st.assigneeId)?.name ?? "—",
-      })),
+        assignee: users.find((u) => u.id === st.assigneeId)?.name ?? "—"})),
     [subtasks, tasks, users]
   );
 
@@ -54,8 +54,7 @@ export default function SubtasksPage() {
                   checked={row.done}
                   onChange={() => toggleSubtask(row.id)}
                 />
-              ),
-            },
+              )},
             {
               title: "Subtask",
               dataIndex: "title",
@@ -63,8 +62,7 @@ export default function SubtasksPage() {
                 <span className={row.done ? "text-ink-400 line-through" : ""}>
                   {value}
                 </span>
-              ),
-            },
+              )},
             { title: "Parent task", dataIndex: "task" },
             { title: "Assignee", dataIndex: "assignee" },
             {
@@ -73,8 +71,7 @@ export default function SubtasksPage() {
                 <BadgePill tone={row.done ? "green" : "amber"}>
                   {row.done ? "Done" : "Open"}
                 </BadgePill>
-              ),
-            },
+              )},
           ]}
         />
       </div>
@@ -90,11 +87,17 @@ export default function SubtasksPage() {
           form={form}
           layout="vertical"
           className="mt-4"
-          onFinish={(values) => {
-            addSubtask(values.taskId, values.title, values.assigneeId);
-            message.success("Subtask added");
-            setOpen(false);
-            form.resetFields();
+          onFinish={async (values) => {
+            try {
+              await addSubtask(values.taskId, values.title, values.assigneeId);
+              notify.success("Subtask added");
+              setOpen(false);
+              form.resetFields();
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Could not add subtask"
+              );
+            }
           }}
         >
           <Form.Item name="taskId" label="Parent task" rules={[{ required: true }]}>

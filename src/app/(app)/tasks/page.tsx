@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Form, Input, Modal, Select, Table, message } from "antd";
+import { Button, Form, Input, Modal, Select, Table } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import type { Priority } from "@/types";
@@ -26,8 +27,7 @@ export default function TasksPage() {
           key: task.id,
           ...task,
           project: projects.find((p) => p.id === task.projectId)?.name ?? "—",
-          assignee: users.find((u) => u.id === task.assigneeId)?.name ?? "—",
-        })),
+          assignee: users.find((u) => u.id === task.assigneeId)?.name ?? "—"})),
     [tasks, projects, users]
   );
 
@@ -55,21 +55,18 @@ export default function TasksPage() {
               dataIndex: "status",
               render: (v: string) => (
                 <BadgePill tone={statusTone(v)}>{v}</BadgePill>
-              ),
-            },
+              )},
             {
               title: "Priority",
               dataIndex: "priority",
               render: (v: string) => (
                 <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
-              ),
-            },
+              )},
             { title: "Assignee", dataIndex: "assignee" },
             {
               title: "Due",
               dataIndex: "dueDate",
-              render: (v: string) => formatDate(v),
-            },
+              render: (v: string) => formatDate(v)},
             {
               title: "",
               width: 100,
@@ -77,8 +74,7 @@ export default function TasksPage() {
                 <Button size="small" onClick={() => archiveTask(row.id)}>
                   Archive
                 </Button>
-              ),
-            },
+              )},
           ]}
         />
       </div>
@@ -95,7 +91,7 @@ export default function TasksPage() {
           layout="vertical"
           className="mt-4"
           initialValues={{ priority: "Medium" }}
-          onFinish={(values: {
+          onFinish={async (values: {
             projectId: string;
             title: string;
             description: string;
@@ -103,10 +99,16 @@ export default function TasksPage() {
             assigneeId: string;
             dueDate: string;
           }) => {
-            addTask(values);
-            message.success("Task created");
-            setOpen(false);
-            form.resetFields();
+            try {
+              await addTask(values);
+              notify.success("Task created");
+              setOpen(false);
+              form.resetFields();
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Could not create task"
+              );
+            }
           }}
         >
           <Form.Item name="projectId" label="Project" rules={[{ required: true }]}>
@@ -130,8 +132,7 @@ export default function TasksPage() {
             <Select
               options={["Low", "Medium", "High", "Critical"].map((p) => ({
                 value: p,
-                label: p,
-              }))}
+                label: p}))}
             />
           </Form.Item>
           <Form.Item name="assigneeId" label="Assignee" rules={[{ required: true }]}>

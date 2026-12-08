@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Form, Input, Modal, Select, Table, message } from "antd";
+import { Button, Form, Input, Modal, Select, Table } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import type { Priority, SupportTicket } from "@/types";
@@ -22,8 +23,7 @@ export default function SupportPage() {
       tickets.map((ticket) => ({
         key: ticket.id,
         ...ticket,
-        requester: users.find((u) => u.id === ticket.requesterId)?.name ?? "—",
-      })),
+        requester: users.find((u) => u.id === ticket.requesterId)?.name ?? "—"})),
     [tickets, users]
   );
 
@@ -51,8 +51,7 @@ export default function SupportPage() {
               dataIndex: "priority",
               render: (v: string) => (
                 <BadgePill tone={priorityTone(v)}>{v}</BadgePill>
-              ),
-            },
+              )},
             {
               title: "Status",
               dataIndex: "status",
@@ -63,23 +62,19 @@ export default function SupportPage() {
                   style={{ minWidth: 130 }}
                   options={["Open", "In Progress", "Resolved"].map((s) => ({
                     value: s,
-                    label: s,
-                  }))}
+                    label: s}))}
                   onChange={(status) => updateTicketStatus(row.id, status)}
                 />
-              ),
-            },
+              )},
             {
               title: "Created",
               dataIndex: "createdAt",
-              render: (v: string) => formatDate(v),
-            },
+              render: (v: string) => formatDate(v)},
           ]}
           expandable={{
             expandedRowRender: (row) => (
               <p className="text-sm text-ink-600">{row.message}</p>
-            ),
-          }}
+            )}}
         />
       </div>
 
@@ -95,15 +90,21 @@ export default function SupportPage() {
           layout="vertical"
           className="mt-4"
           initialValues={{ priority: "Medium" }}
-          onFinish={(values: {
+          onFinish={async (values: {
             subject: string;
             message: string;
             priority: Priority;
           }) => {
-            addTicket(values.subject, values.message, values.priority);
-            message.success("Ticket created");
-            setOpen(false);
-            form.resetFields();
+            try {
+              await addTicket(values.subject, values.message, values.priority);
+              notify.success("Ticket created");
+              setOpen(false);
+              form.resetFields();
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Could not create ticket"
+              );
+            }
           }}
         >
           <Form.Item name="subject" label="Subject" rules={[{ required: true }]}>
@@ -116,8 +117,7 @@ export default function SupportPage() {
             <Select
               options={["Low", "Medium", "High", "Critical"].map((p) => ({
                 value: p,
-                label: p,
-              }))}
+                label: p}))}
             />
           </Form.Item>
           <Button type="primary" htmlType="submit" block>

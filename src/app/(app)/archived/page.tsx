@@ -4,6 +4,7 @@ import { Button, Tabs } from "antd";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, statusTone } from "@/components/ui/badge-pill";
 import { EmptyState } from "@/components/ui/empty-state";
+import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
 
 export default function ArchivedPage() {
@@ -43,7 +44,21 @@ export default function ArchivedPage() {
                         <BadgePill tone={statusTone(project.status)}>
                           {project.status}
                         </BadgePill>
-                        <Button type="primary" onClick={() => restoreProject(project.id)}>
+                        <Button
+                          type="primary"
+                          onClick={async () => {
+                            try {
+                              await restoreProject(project.id);
+                              notify.success("Project restored");
+                            } catch (error) {
+                              notify.error(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Restore failed"
+                              );
+                            }
+                          }}
+                        >
                           Restore
                         </Button>
                       </div>
@@ -68,7 +83,21 @@ export default function ArchivedPage() {
                         <p className="font-semibold">{task.title}</p>
                         <p className="text-sm text-ink-500">{task.description}</p>
                       </div>
-                      <Button type="primary" onClick={() => restoreTask(task.id)}>
+                      <Button
+                        type="primary"
+                        onClick={async () => {
+                          try {
+                            await restoreTask(task.id);
+                            notify.success("Task restored");
+                          } catch (error) {
+                            notify.error(
+                              error instanceof Error
+                                ? error.message
+                                : "Restore failed"
+                            );
+                          }
+                        }}
+                      >
                         Restore
                       </Button>
                     </div>
