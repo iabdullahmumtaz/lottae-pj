@@ -4,7 +4,7 @@ import { Button, Form, Input, Modal, Select, Table } from "antd";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
-import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
+import { BadgePill, priorityTone } from "@/components/ui/badge-pill";
 import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";

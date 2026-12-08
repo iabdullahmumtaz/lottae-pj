@@ -132,8 +132,15 @@ export function mapSession(user: {
   teamMemberships?: { teamId: string }[];
 }): SessionUser {
   const mapped = mapUser(user);
-  const { password: _p, ...rest } = mapped;
-  return rest;
+  return {
+    id: mapped.id,
+    name: mapped.name,
+    email: mapped.email,
+    role: mapped.role,
+    avatar: mapped.avatar,
+    teamIds: mapped.teamIds,
+    active: mapped.active,
+  };
 }
 
 export function mapTeam(team: {
