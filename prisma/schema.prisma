@@ -82,6 +82,7 @@ model Team {
   color       String
   leadId      String
   lead        User     @relation("TeamLead", fields: [leadId], references: [id])
+  archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -128,6 +129,7 @@ model Board {
   projectId String
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   columns   Json
+  archived  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -141,6 +143,7 @@ model Sprint {
   project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   startDate DateTime
   endDate   DateTime
+  archived  Boolean      @default(false)
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 

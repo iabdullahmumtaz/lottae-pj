@@ -20,6 +20,9 @@ export async function PATCH(request: Request) {
       notifications: body.notifications ?? true,
       compactMode: body.compactMode ?? false,
       theme: body.theme ?? "light",
+      themePreset: body.themePreset ?? "mist",
+      denseTables: body.denseTables ?? false,
+      showBoardHints: body.showBoardHints ?? true,
     },
   });
 

@@ -20,17 +20,30 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+
+const STATUS_OPTIONS = [
+  "Backlog",
+  "Todo",
+  "In Progress",
+  "In Review",
+  "Done",
+  "Blocked",
+].map((s) => ({ value: s, label: s }));
+
+const PRIORITY_OPTIONS = ["Low", "Medium", "High", "Critical"].map((p) => ({
+  value: p,
+  label: p,
+}));
+
 export default function TaskDetailPage() {
   const params = useParams<{ taskId: string }>();
   const router = useRouter();
   const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
   const hydrated = useAppStore((s) => s.hydrated);
-  const task = useAppStore((s) => s.tasks.find((t) => t.id === taskId));
+  const tasks = useAppStore((s) => s.tasks);
   const projects = useAppStore((s) => s.projects);
   const users = useAppStore((s) => s.users);
-  const subtasks = useAppStore((s) =>
-    s.subtasks.filter((st) => st.taskId === taskId)
-  );
+  const allSubtasks = useAppStore((s) => s.subtasks);
   const boards = useAppStore((s) => s.boards);
   const updateTask = useAppStore((s) => s.updateTask);
   const archiveTask = useAppStore((s) => s.archiveTask);
@@ -41,15 +54,30 @@ export default function TaskDetailPage() {
   const [form] = Form.useForm();
   const [subForm] = Form.useForm();
 
+  const task = useMemo(
+    () => tasks.find((t) => t.id === taskId),
+    [tasks, taskId]
+  );
+  const subtasks = useMemo(
+    () => allSubtasks.filter((st) => st.taskId === taskId),
+    [allSubtasks, taskId]
+  );
   const project = useMemo(
     () => projects.find((p) => p.id === task?.projectId),
-    [projects, task]
+    [projects, task?.projectId]
   );
   const board = useMemo(
-    () => boards.find((b) => b.projectId === task?.projectId),
-    [boards, task]
+    () => boards.find((b) => b.projectId === task?.projectId && !b.archived),
+    [boards, task?.projectId]
   );
-  const assignee = users.find((u) => u.id === task?.assigneeId);
+  const assignee = useMemo(
+    () => users.find((u) => u.id === task?.assigneeId),
+    [users, task?.assigneeId]
+  );
+  const userOptions = useMemo(
+    () => users.map((u) => ({ value: u.id, label: u.name })),
+    [users]
+  );
 
   if (!hydrated) {
     return (
@@ -114,7 +142,7 @@ export default function TaskDetailPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 md:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
         <div className="lottae-panel p-4">
           <p className="text-xs uppercase tracking-[0.14em] text-ink-400">Status</p>
           <div className="mt-2">
@@ -139,7 +167,7 @@ export default function TaskDetailPage() {
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <div className="lottae-panel p-5">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-2xl">Subtasks</h2>
             <Button size="small" onClick={() => setSubOpen(true)}>
               Add subtask
@@ -188,7 +216,7 @@ export default function TaskDetailPage() {
             <div className="flex justify-between gap-3">
               <dt className="text-ink-500">Labels</dt>
               <dd className="flex flex-wrap justify-end gap-1">
-                {task.labels.map((label) => (
+                {(task.labels ?? []).map((label) => (
                   <BadgePill key={label} tone="slate">
                     {label}
                   </BadgePill>
@@ -233,31 +261,17 @@ export default function TaskDetailPage() {
             <Input.TextArea rows={3} />
           </Form.Item>
           <Form.Item name="status" label="Status" rules={[{ required: true }]}>
-            <Select
-              options={[
-                "Backlog",
-                "Todo",
-                "In Progress",
-                "In Review",
-                "Done",
-                "Blocked",
-              ].map((s) => ({ value: s, label: s }))}
-            />
+            <Select options={STATUS_OPTIONS} />
           </Form.Item>
           <Form.Item name="priority" label="Priority" rules={[{ required: true }]}>
-            <Select
-              options={["Low", "Medium", "High", "Critical"].map((p) => ({
-                value: p,
-                label: p,
-              }))}
-            />
+            <Select options={PRIORITY_OPTIONS} />
           </Form.Item>
           <Form.Item
             name="assigneeId"
             label="Assignee"
             rules={[{ required: true }]}
           >
-            <Select options={users.map((u) => ({ value: u.id, label: u.name }))} />
+            <Select options={userOptions} />
           </Form.Item>
           <Form.Item name="dueDate" label="Due date" rules={[{ required: true }]}>
             <Input type="date" />
@@ -295,7 +309,7 @@ export default function TaskDetailPage() {
             label="Assignee"
             rules={[{ required: true }]}
           >
-            <Select options={users.map((u) => ({ value: u.id, label: u.name }))} />
+            <Select options={userOptions} />
           </Form.Item>
           <Button type="primary" htmlType="submit" block>
             Add

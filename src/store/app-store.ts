@@ -92,6 +92,47 @@ type AppState = {
     ticketId: string,
     status: SupportTicket["status"]
   ) => Promise<void>;
+  addBoard: (payload: {
+    name: string;
+    projectId: string;
+  }) => Promise<void>;
+  updateBoard: (
+    boardId: string,
+    patch: Partial<Pick<Board, "name" | "projectId" | "archived">>
+  ) => Promise<void>;
+  archiveBoard: (boardId: string) => Promise<void>;
+  restoreBoard: (boardId: string) => Promise<void>;
+  addSprint: (payload: {
+    name: string;
+    goal: string;
+    projectId: string;
+    status?: Sprint["status"];
+    startDate: string;
+    endDate: string;
+  }) => Promise<void>;
+  updateSprint: (
+    sprintId: string,
+    patch: Partial<
+      Pick<Sprint, "name" | "goal" | "status" | "startDate" | "endDate" | "archived" | "projectId">
+    >
+  ) => Promise<void>;
+  archiveSprint: (sprintId: string) => Promise<void>;
+  restoreSprint: (sprintId: string) => Promise<void>;
+  addTeam: (payload: {
+    name: string;
+    description: string;
+    leadId: string;
+    memberIds: string[];
+    color: string;
+  }) => Promise<void>;
+  updateTeam: (
+    teamId: string,
+    patch: Partial<
+      Pick<Team, "name" | "description" | "leadId" | "memberIds" | "color" | "archived">
+    >
+  ) => Promise<void>;
+  archiveTeam: (teamId: string) => Promise<void>;
+  restoreTeam: (teamId: string) => Promise<void>;
   resetDemo: () => Promise<void>;
 };
 
@@ -425,6 +466,84 @@ export const useAppStore = create<AppState>()(
     set((state) => ({
       tickets: state.tickets.map((t) => (t.id === ticketId ? data.ticket : t)),
     }));
+  },
+
+  addBoard: async (payload) => {
+    const data = await jsonFetch<{ board: Board }>("/api/boards", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    set((state) => ({ boards: [data.board, ...state.boards] }));
+  },
+
+  updateBoard: async (boardId, patch) => {
+    const data = await jsonFetch<{ board: Board }>("/api/boards", {
+      method: "PATCH",
+      body: JSON.stringify({ id: boardId, ...patch }),
+    });
+    set((state) => ({
+      boards: state.boards.map((b) => (b.id === boardId ? data.board : b)),
+    }));
+  },
+
+  archiveBoard: async (boardId) => {
+    await get().updateBoard(boardId, { archived: true });
+  },
+
+  restoreBoard: async (boardId) => {
+    await get().updateBoard(boardId, { archived: false });
+  },
+
+  addSprint: async (payload) => {
+    const data = await jsonFetch<{ sprint: Sprint }>("/api/sprints", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    set((state) => ({ sprints: [data.sprint, ...state.sprints] }));
+  },
+
+  updateSprint: async (sprintId, patch) => {
+    const data = await jsonFetch<{ sprint: Sprint }>("/api/sprints", {
+      method: "PATCH",
+      body: JSON.stringify({ id: sprintId, ...patch }),
+    });
+    set((state) => ({
+      sprints: state.sprints.map((s) => (s.id === sprintId ? data.sprint : s)),
+    }));
+  },
+
+  archiveSprint: async (sprintId) => {
+    await get().updateSprint(sprintId, { archived: true });
+  },
+
+  restoreSprint: async (sprintId) => {
+    await get().updateSprint(sprintId, { archived: false });
+  },
+
+  addTeam: async (payload) => {
+    const data = await jsonFetch<{ team: Team }>("/api/teams", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    set((state) => ({ teams: [data.team, ...state.teams] }));
+  },
+
+  updateTeam: async (teamId, patch) => {
+    const data = await jsonFetch<{ team: Team }>("/api/teams", {
+      method: "PATCH",
+      body: JSON.stringify({ id: teamId, ...patch }),
+    });
+    set((state) => ({
+      teams: state.teams.map((t) => (t.id === teamId ? data.team : t)),
+    }));
+  },
+
+  archiveTeam: async (teamId) => {
+    await get().updateTeam(teamId, { archived: true });
+  },
+
+  restoreTeam: async (teamId) => {
+    await get().updateTeam(teamId, { archived: false });
   },
 
   resetDemo: async () => {

@@ -2,15 +2,32 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Button, Progress } from "antd";
-import { ArrowLeft } from "lucide-react";
-import { useMemo } from "react";
+import {
+  Button,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Progress,
+  Select,
+  Space,
+} from "antd";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
 import { DataTable, PAGINATION_8 } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+
+const STATUS_OPTIONS = ["Planning", "Active", "Completed"].map((s) => ({
+  value: s,
+  label: s,
+}));
+
+const SPRINT_EMPTY = { emptyText: "No tasks in this sprint" };
 
 export default function SprintDetailPage() {
   const params = useParams<{ sprintId: string }>();
@@ -23,6 +40,10 @@ export default function SprintDetailPage() {
   const projects = useAppStore((s) => s.projects);
   const allTasks = useAppStore((s) => s.tasks);
   const users = useAppStore((s) => s.users);
+  const updateSprint = useAppStore((s) => s.updateSprint);
+  const archiveSprint = useAppStore((s) => s.archiveSprint);
+  const [editOpen, setEditOpen] = useState(false);
+  const [form] = Form.useForm();
 
   const sprint = useMemo(
     () => sprints.find((item) => item.id === sprintId),
@@ -35,6 +56,13 @@ export default function SprintDetailPage() {
   const tasks = useMemo(
     () => allTasks.filter((t) => t.sprintId === sprintId && !t.archived),
     [allTasks, sprintId]
+  );
+  const projectOptions = useMemo(
+    () =>
+      projects
+        .filter((p) => p.status !== "Archived")
+        .map((p) => ({ value: p.id, label: p.name })),
+    [projects]
   );
 
   const columns = useMemo(
@@ -68,8 +96,7 @@ export default function SprintDetailPage() {
       {
         title: "Assignee",
         dataIndex: "assigneeId" as const,
-        render: (id: string) =>
-          users.find((u) => u.id === id)?.name ?? "—",
+        render: (id: string) => users.find((u) => u.id === id)?.name ?? "—",
       },
       {
         title: "Due",
@@ -88,7 +115,7 @@ export default function SprintDetailPage() {
     );
   }
 
-  if (!sprint) {
+  if (!sprint || sprint.archived) {
     return <EmptyState title="Sprint not found" />;
   }
 
@@ -110,11 +137,34 @@ export default function SprintDetailPage() {
         title={sprint.name}
         description={sprint.goal}
         actions={
-          <BadgePill tone={statusTone(sprint.status)}>{sprint.status}</BadgePill>
+          <Space wrap>
+            <BadgePill tone={statusTone(sprint.status)}>{sprint.status}</BadgePill>
+            <Button
+              icon={<Pencil className="h-4 w-4" />}
+              onClick={() => {
+                form.setFieldsValue(sprint);
+                setEditOpen(true);
+              }}
+            >
+              Edit
+            </Button>
+            <Popconfirm
+              title="Archive this sprint?"
+              onConfirm={async () => {
+                await archiveSprint(sprint.id);
+                notify.success("Sprint archived");
+                router.push("/sprints");
+              }}
+            >
+              <Button danger icon={<Trash2 className="h-4 w-4" />}>
+                Archive
+              </Button>
+            </Popconfirm>
+          </Space>
         }
       />
 
-      <div className="mb-6 grid gap-4 md:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
         <div className="lottae-panel p-4">
           <p className="text-xs uppercase tracking-[0.14em] text-ink-400">
             Project
@@ -168,10 +218,61 @@ export default function SprintDetailPage() {
           rowKey="id"
           pagination={PAGINATION_8}
           dataSource={tasks}
-          locale={{ emptyText: "No tasks in this sprint" }}
+          locale={SPRINT_EMPTY}
           columns={columns}
         />
       </div>
+
+      <Modal
+        title="Edit sprint"
+        open={editOpen}
+        onCancel={() => setEditOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          className="mt-4"
+          onFinish={async (values) => {
+            try {
+              await updateSprint(sprint.id, values);
+              notify.success("Sprint updated");
+              setEditOpen(false);
+            } catch (error) {
+              notify.error(
+                error instanceof Error ? error.message : "Update failed"
+              );
+            }
+          }}
+        >
+          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="goal" label="Goal" rules={[{ required: true }]}>
+            <Input.TextArea rows={2} />
+          </Form.Item>
+          <Form.Item
+            name="projectId"
+            label="Project"
+            rules={[{ required: true }]}
+          >
+            <Select options={projectOptions} />
+          </Form.Item>
+          <Form.Item name="status" label="Status" rules={[{ required: true }]}>
+            <Select options={STATUS_OPTIONS} />
+          </Form.Item>
+          <Form.Item name="startDate" label="Start" rules={[{ required: true }]}>
+            <Input type="date" />
+          </Form.Item>
+          <Form.Item name="endDate" label="End" rules={[{ required: true }]}>
+            <Input type="date" />
+          </Form.Item>
+          <Button type="primary" htmlType="submit" block>
+            Save changes
+          </Button>
+        </Form>
+      </Modal>
     </div>
   );
 }

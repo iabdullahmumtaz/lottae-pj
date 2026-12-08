@@ -52,6 +52,28 @@ body {
   @apply overflow-x-auto -mx-1 px-1;
 }
 
+html.compact-ui .lottae-panel {
+  @apply rounded-xl;
+}
+
+html.compact-ui h1,
+html.compact-ui .font-display {
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="dark"] body {
+  background: #12181a;
+  color: #e8eef0;
+}
+
+html[data-theme="dark"] .lottae-panel {
+  @apply border-white/10 bg-[#1c2426]/90 text-[#e8eef0];
+}
+
+html[data-theme="dark"] .bg-mesh-light {
+  background: #12181a !important;
+}
+
 @media (max-width: 640px) {
   .ant-table {
     font-size: 12px;
@@ -59,5 +81,19 @@ body {
 
   .ant-btn {
     min-height: 40px;
+  }
+
+  .ant-modal {
+    max-width: calc(100vw - 24px) !important;
+    margin: 12px auto !important;
+  }
+
+  .ant-tabs-nav {
+    margin-bottom: 12px !important;
+  }
+
+  .page-actions,
+  .ant-space {
+    width: 100%;
   }
 }

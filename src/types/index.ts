@@ -34,6 +34,7 @@ export type Team = {
   leadId: string;
   memberIds: string[];
   color: string;
+  archived?: boolean;
 };
 
 export type Project = {
@@ -79,6 +80,7 @@ export type Board = {
   projectId: string;
   name: string;
   columns: { id: string; title: string; status: Status }[];
+  archived?: boolean;
 };
 
 export type Sprint = {
@@ -89,6 +91,7 @@ export type Sprint = {
   status: "Planning" | "Active" | "Completed";
   startDate: string;
   endDate: string;
+  archived?: boolean;
 };
 
 export type SupportTicket = {

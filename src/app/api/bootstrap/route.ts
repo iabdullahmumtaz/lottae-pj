@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import {
+  mapBoard,
   mapProject,
   mapSession,
+  mapSprint,
   mapTask,
   mapTeam,
   mapUser,
   roleToUi,
-  sprintStatusToUi,
   ticketStatusToUi,
 } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
-import type { Board, Subtask } from "@/types";
+import type { Subtask } from "@/types";
 
 export async function GET() {
   try {
@@ -70,23 +71,8 @@ export async function GET() {
           assigneeId: s.assigneeId,
         })
       ),
-      boards: boards.map(
-        (b): Board => ({
-          id: b.id,
-          projectId: b.projectId,
-          name: b.name,
-          columns: b.columns as Board["columns"],
-        })
-      ),
-      sprints: sprints.map((s) => ({
-        id: s.id,
-        projectId: s.projectId,
-        name: s.name,
-        goal: s.goal,
-        status: sprintStatusToUi[s.status],
-        startDate: s.startDate.toISOString().slice(0, 10),
-        endDate: s.endDate.toISOString().slice(0, 10),
-      })),
+      boards: boards.map(mapBoard),
+      sprints: sprints.map(mapSprint),
       tickets: tickets.map((t) => ({
         id: t.id,
         subject: t.subject,

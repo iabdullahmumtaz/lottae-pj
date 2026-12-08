@@ -17,6 +17,8 @@ import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
 import { DataTable, PAGINATION_5 } from "@/components/ui/data-table";
+
+const PROJECT_TASKS_EMPTY = { emptyText: "No tasks in this project yet" };
 import { EmptyState } from "@/components/ui/empty-state";
 import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
@@ -230,7 +232,7 @@ export default function ProjectDetailPage() {
             rowKey="id"
             pagination={PAGINATION_5}
             dataSource={tasks}
-            locale={{ emptyText: "No tasks in this project yet" }}
+            locale={PROJECT_TASKS_EMPTY}
             columns={taskColumns}
           />
         </div>

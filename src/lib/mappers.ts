@@ -149,6 +149,7 @@ export function mapTeam(team: {
   description: string;
   color: string;
   leadId: string;
+  archived?: boolean;
   members?: { userId: string }[];
 }): Team {
   return {
@@ -157,9 +158,62 @@ export function mapTeam(team: {
     description: team.description,
     color: team.color,
     leadId: team.leadId,
+    archived: team.archived ?? false,
     memberIds: team.members?.map((m) => m.userId) ?? [],
   };
 }
+
+export function mapBoard(board: {
+  id: string;
+  projectId: string;
+  name: string;
+  columns: unknown;
+  archived?: boolean;
+}): import("@/types").Board {
+  return {
+    id: board.id,
+    projectId: board.projectId,
+    name: board.name,
+    columns: board.columns as import("@/types").Board["columns"],
+    archived: board.archived ?? false,
+  };
+}
+
+export function mapSprint(sprint: {
+  id: string;
+  projectId: string;
+  name: string;
+  goal: string;
+  status: DbSprintStatus;
+  startDate: Date;
+  endDate: Date;
+  archived?: boolean;
+}): Sprint {
+  return {
+    id: sprint.id,
+    projectId: sprint.projectId,
+    name: sprint.name,
+    goal: sprint.goal,
+    status: sprintStatusToUi[sprint.status],
+    startDate: sprint.startDate.toISOString().slice(0, 10),
+    endDate: sprint.endDate.toISOString().slice(0, 10),
+    archived: sprint.archived ?? false,
+  };
+}
+
+export const sprintStatusToDb: Record<Sprint["status"], DbSprintStatus> = {
+  Planning: "Planning",
+  Active: "Active",
+  Completed: "Completed",
+};
+
+export const DEFAULT_BOARD_COLUMNS: import("@/types").Board["columns"] = [
+  { id: "col_backlog", title: "Backlog", status: "Backlog" },
+  { id: "col_todo", title: "To Do", status: "Todo" },
+  { id: "col_progress", title: "In Progress", status: "In Progress" },
+  { id: "col_review", title: "In Review", status: "In Review" },
+  { id: "col_done", title: "Done", status: "Done" },
+];
 
 export function mapProject(project: {
   id: string;

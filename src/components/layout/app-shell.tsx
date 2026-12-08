@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button, Drawer } from "antd";
-import { motion } from "framer-motion";
 import {
   Archive,
   ChartColumn,
@@ -26,6 +25,8 @@ import { useEffect, useMemo, useState } from "react";
 import { canAccess, navItems } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+
+const DRAWER_BODY_STYLES = { body: { padding: 0 } };
 
 const icons = {
   LayoutDashboard,
@@ -198,15 +199,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </header>
 
-          <motion.main
-            key={pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
-            className="flex-1 px-4 py-6 lg:px-8 lg:py-8"
-          >
+          <main className="flex-1 px-3 py-4 sm:px-4 sm:py-6 lg:px-8 lg:py-8">
             {children}
-          </motion.main>
+          </main>
         </div>
       </div>
 
@@ -216,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         placement="left"
         width={280}
         closable={false}
-        styles={{ body: { padding: 0 } }}
+        styles={DRAWER_BODY_STYLES}
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-brand-100 px-4 py-4">
@@ -228,6 +223,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
           <Nav onNavigate={() => setOpen(false)} />
+          <div className="border-t border-brand-100 p-4">
+            <div className="mb-3 flex items-center gap-3 rounded-xl bg-brand-50/80 px-3 py-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                {session.avatar}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{session.name}</p>
+                <p className="truncate text-xs text-ink-500">{session.role}</p>
+              </div>
+            </div>
+            <Button
+              block
+              icon={<LogOut className="h-4 w-4" />}
+              onClick={async () => {
+                setOpen(false);
+                await signOut();
+                router.push("/sign-in");
+              }}
+            >
+              Sign out
+            </Button>
+          </div>
         </div>
       </Drawer>
     </div>

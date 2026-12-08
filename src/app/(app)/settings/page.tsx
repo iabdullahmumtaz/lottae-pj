@@ -111,7 +111,7 @@ export default function SettingsPage() {
                 <Select
                   options={[
                     { value: "light", label: "Light" },
-                    { value: "dark", label: "Dark (preview label)" },
+                    { value: "dark", label: "Dark" },
                   ]}
                 />
               </Form.Item>
