@@ -14,12 +14,22 @@ import type { SupportTicket } from "@/types";
 export default function SupportDetailPage() {
   const params = useParams<{ ticketId: string }>();
   const router = useRouter();
-  const ticket = useAppStore((s) =>
-    s.tickets.find((t) => t.id === params.ticketId)
-  );
+  const ticketId = Array.isArray(params.ticketId)
+    ? params.ticketId[0]
+    : params.ticketId;
+  const hydrated = useAppStore((s) => s.hydrated);
+  const ticket = useAppStore((s) => s.tickets.find((t) => t.id === ticketId));
   const users = useAppStore((s) => s.users);
   const updateTicketStatus = useAppStore((s) => s.updateTicketStatus);
   const requester = users.find((u) => u.id === ticket?.requesterId);
+
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
+  }
 
   if (!ticket) {
     return <EmptyState title="Ticket not found" />;

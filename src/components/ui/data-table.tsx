@@ -4,14 +4,20 @@ import { Table, type TableProps } from "antd";
 import { cn } from "@/lib/utils";
 
 export function DataTable<T extends object>(
-  props: TableProps<T> & { className?: string }
+  props: TableProps<T> & { className?: string; panel?: boolean }
 ) {
-  const { className, pagination, scroll, ...rest } = props;
+  const { className, pagination, scroll, panel = true, ...rest } = props;
   return (
-    <div className={cn("lottae-panel lottae-table-wrap overflow-hidden", className)}>
+    <div
+      className={cn(
+        panel && "lottae-panel",
+        "lottae-table-wrap overflow-hidden",
+        className
+      )}
+    >
       <Table<T>
         {...rest}
-        scroll={scroll ?? { x: true }}
+        scroll={scroll ?? { x: 720 }}
         pagination={
           pagination === false
             ? false

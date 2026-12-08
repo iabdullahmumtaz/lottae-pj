@@ -11,7 +11,9 @@ import { useAppStore } from "@/store/app-store";
 export function Providers({ children }: { children: React.ReactNode }) {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const hydrated = useAppStore((s) => s.hydrated);
-  const presetId = useAppStore((s) => s.settings.themePreset ?? "mist");
+  const presetId = useAppStore(
+    (s) => s.settings?.themePreset ?? "mist"
+  );
 
   useEffect(() => {
     if (!hydrated) {

@@ -163,15 +163,15 @@ export const useAppStore = create<AppState>()(
 
       set({
         session: data.session,
-        users: data.users,
-        teams: data.teams,
-        projects: data.projects,
-        tasks: data.tasks,
-        subtasks: data.subtasks,
-        boards: data.boards,
-        sprints: data.sprints,
-        tickets: data.tickets,
-        settings: data.settings,
+        users: data.users ?? [],
+        teams: data.teams ?? [],
+        projects: data.projects ?? [],
+        tasks: data.tasks ?? [],
+        subtasks: data.subtasks ?? [],
+        boards: data.boards ?? [],
+        sprints: data.sprints ?? [],
+        tickets: data.tickets ?? [],
+        settings: { ...defaultSettings, ...(data.settings ?? {}) },
         hydrated: true,
         bootstrapping: false,
         bootstrapError: null,
@@ -309,9 +309,16 @@ export const useAppStore = create<AppState>()(
   },
 
   updateProject: async (projectId, patch) => {
+    const payload = {
+      id: projectId,
+      ...patch,
+      ...(typeof patch.progress !== "undefined"
+        ? { progress: Number(patch.progress) || 0 }
+        : {}),
+    };
     const data = await jsonFetch<{ project: Project }>("/api/projects", {
       method: "PATCH",
-      body: JSON.stringify({ id: projectId, ...patch }),
+      body: JSON.stringify(payload),
     });
     set((state) => ({
       projects: state.projects.map((p) =>

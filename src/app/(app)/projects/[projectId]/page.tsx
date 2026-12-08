@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Button, Form, Input, Modal, Progress, Select, Space } from "antd";
-import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  Button,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Progress,
+  Select,
+  Space,
+  Table,
+} from "antd";
+import { ArrowLeft, Pencil } from "lucide-react";
+import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { BadgePill, priorityTone, statusTone } from "@/components/ui/badge-pill";
-import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { notify } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
@@ -15,17 +24,22 @@ import { useAppStore } from "@/store/app-store";
 
 export default function ProjectDetailPage() {
   const params = useParams<{ projectId: string }>();
+  const router = useRouter();
+  const projectId = Array.isArray(params.projectId)
+    ? params.projectId[0]
+    : params.projectId;
+  const hydrated = useAppStore((s) => s.hydrated);
   const project = useAppStore((s) =>
-    s.projects.find((p) => p.id === params.projectId)
+    s.projects.find((p) => p.id === projectId)
   );
   const tasks = useAppStore((s) =>
-    s.tasks.filter((t) => t.projectId === params.projectId && !t.archived)
+    s.tasks.filter((t) => t.projectId === projectId && !t.archived)
   );
   const sprints = useAppStore((s) =>
-    s.sprints.filter((sp) => sp.projectId === params.projectId)
+    s.sprints.filter((sp) => sp.projectId === projectId)
   );
   const board = useAppStore((s) =>
-    s.boards.find((b) => b.projectId === params.projectId)
+    s.boards.find((b) => b.projectId === projectId)
   );
   const users = useAppStore((s) => s.users);
   const teams = useAppStore((s) => s.teams);
@@ -34,20 +48,45 @@ export default function ProjectDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [form] = Form.useForm();
 
+  const owner = useMemo(
+    () => users.find((u) => u.id === project?.ownerId),
+    [users, project?.ownerId]
+  );
+  const team = useMemo(
+    () => teams.find((t) => t.id === project?.teamId),
+    [teams, project?.teamId]
+  );
+
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
+  }
+
   if (!project) {
     return (
       <EmptyState
         title="Project not found"
-        description="It may have been removed."
+        description="It may have been archived or the link is invalid."
       />
     );
   }
 
-  const owner = users.find((u) => u.id === project.ownerId);
-  const team = teams.find((t) => t.id === project.teamId);
+  const progress = Number(project.progress) || 0;
 
   return (
     <div>
+      <Button
+        type="text"
+        className="mb-3 px-0"
+        icon={<ArrowLeft className="h-4 w-4" />}
+        onClick={() => router.push("/projects")}
+      >
+        Back to projects
+      </Button>
+
       <PageHeader
         title={project.name}
         description={project.description}
@@ -61,7 +100,13 @@ export default function ProjectDetailPage() {
             <Button
               icon={<Pencil className="h-4 w-4" />}
               onClick={() => {
-                form.setFieldsValue(project);
+                form.setFieldsValue({
+                  name: project.name,
+                  description: project.description,
+                  status: project.status,
+                  progress,
+                  dueDate: project.dueDate,
+                });
                 setEditOpen(true);
               }}
             >
@@ -72,6 +117,7 @@ export default function ProjectDetailPage() {
               onClick={async () => {
                 await archiveProject(project.id);
                 notify.success("Project archived");
+                router.push("/projects");
               }}
             >
               Archive
@@ -80,7 +126,7 @@ export default function ProjectDetailPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 md:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="lottae-panel p-4">
           <p className="text-xs uppercase tracking-[0.14em] text-ink-400">Key</p>
           <p className="mt-2 font-semibold">{project.key}</p>
@@ -103,30 +149,46 @@ export default function ProjectDetailPage() {
         </div>
         <div className="lottae-panel p-4">
           <p className="text-xs uppercase tracking-[0.14em] text-ink-400">Team</p>
-          <p className="mt-2 font-semibold">{team?.name ?? "—"}</p>
+          <p className="mt-2 font-semibold">
+            {team ? (
+              <Link href={`/teams/${team.id}`} className="hover:text-brand-700">
+                {team.name}
+              </Link>
+            ) : (
+              "—"
+            )}
+          </p>
         </div>
       </div>
 
       <div className="mb-6 lottae-panel p-5">
         <div className="mb-2 flex justify-between text-sm">
           <span className="font-semibold">Progress</span>
-          <span>{project.progress}%</span>
+          <span>{progress}%</span>
         </div>
-        <Progress
-          percent={project.progress}
-          strokeColor="var(--lottae-primary, #5b8a92)"
-        />
+        <Progress percent={progress} strokeColor="#5b8a92" />
         <p className="mt-3 text-sm text-ink-500">
           {formatDate(project.startDate)} → {formatDate(project.dueDate)}
         </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {(project.tags ?? []).map((tag) => (
+            <BadgePill key={tag} tone="slate">
+              {tag}
+            </BadgePill>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <div>
-          <h2 className="mb-3 font-display text-2xl">Tasks</h2>
-          <DataTable
+        <div className="lottae-panel overflow-hidden p-0">
+          <div className="border-b border-brand-50 px-5 py-4">
+            <h2 className="font-display text-2xl">Tasks</h2>
+          </div>
+          <Table
             size="small"
-            dataSource={tasks.map((t) => ({ key: t.id, ...t }))}
+            pagination={{ pageSize: 5 }}
+            dataSource={tasks.map((t) => ({ ...t, key: t.id }))}
+            locale={{ emptyText: "No tasks in this project yet" }}
             columns={[
               {
                 title: "Title",
@@ -157,23 +219,29 @@ export default function ProjectDetailPage() {
             ]}
           />
         </div>
+
         <div className="lottae-panel p-5">
           <h2 className="mb-4 font-display text-2xl">Sprints</h2>
           <div className="space-y-3">
-            {sprints.map((sprint) => (
-              <div
-                key={sprint.id}
-                className="rounded-xl border border-brand-100 bg-brand-50/40 px-4 py-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold">{sprint.name}</p>
-                  <BadgePill tone={statusTone(sprint.status)}>
-                    {sprint.status}
-                  </BadgePill>
-                </div>
-                <p className="mt-1 text-sm text-ink-500">{sprint.goal}</p>
-              </div>
-            ))}
+            {sprints.length === 0 ? (
+              <p className="text-sm text-ink-500">No sprints linked yet.</p>
+            ) : (
+              sprints.map((sprint) => (
+                <Link
+                  key={sprint.id}
+                  href={`/sprints/${sprint.id}`}
+                  className="block rounded-xl border border-brand-100 bg-brand-50/40 px-4 py-3 transition hover:border-brand-300"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold">{sprint.name}</p>
+                    <BadgePill tone={statusTone(sprint.status)}>
+                      {sprint.status}
+                    </BadgePill>
+                  </div>
+                  <p className="mt-1 text-sm text-ink-500">{sprint.goal}</p>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -191,7 +259,10 @@ export default function ProjectDetailPage() {
           className="mt-4"
           onFinish={async (values) => {
             try {
-              await updateProject(project.id, values);
+              await updateProject(project.id, {
+                ...values,
+                progress: Number(values.progress) || 0,
+              });
               notify.success("Project updated");
               setEditOpen(false);
             } catch (error) {
@@ -223,7 +294,7 @@ export default function ProjectDetailPage() {
             label="Progress %"
             rules={[{ required: true }]}
           >
-            <Input type="number" min={0} max={100} />
+            <InputNumber min={0} max={100} className="w-full" />
           </Form.Item>
           <Form.Item name="dueDate" label="Due date" rules={[{ required: true }]}>
             <Input type="date" />

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { useMemo } from "react";
 import { BadgePill, priorityTone } from "@/components/ui/badge-pill";
@@ -78,9 +79,13 @@ export function KanbanBoard({ board }: { board: Board }) {
                       "hover:border-brand-300 hover:shadow-panel"
                     )}
                   >
-                    <p className="text-sm font-semibold text-ink-900">
+                    <Link
+                      href={`/tasks/${card.id}`}
+                      className="text-sm font-semibold text-ink-900 hover:text-brand-700"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {card.title}
-                    </p>
+                    </Link>
                     <p className="mt-1 line-clamp-2 text-xs text-ink-500">
                       {card.description}
                     </p>

@@ -23,11 +23,13 @@ import { useAppStore } from "@/store/app-store";
 export default function TaskDetailPage() {
   const params = useParams<{ taskId: string }>();
   const router = useRouter();
-  const task = useAppStore((s) => s.tasks.find((t) => t.id === params.taskId));
+  const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
+  const hydrated = useAppStore((s) => s.hydrated);
+  const task = useAppStore((s) => s.tasks.find((t) => t.id === taskId));
   const projects = useAppStore((s) => s.projects);
   const users = useAppStore((s) => s.users);
   const subtasks = useAppStore((s) =>
-    s.subtasks.filter((st) => st.taskId === params.taskId)
+    s.subtasks.filter((st) => st.taskId === taskId)
   );
   const boards = useAppStore((s) => s.boards);
   const updateTask = useAppStore((s) => s.updateTask);
@@ -49,8 +51,21 @@ export default function TaskDetailPage() {
   );
   const assignee = users.find((u) => u.id === task?.assigneeId);
 
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
+  }
+
   if (!task) {
-    return <EmptyState title="Task not found" description="It may have been archived or removed." />;
+    return (
+      <EmptyState
+        title="Task not found"
+        description="It may have been archived or removed."
+      />
+    );
   }
 
   return (

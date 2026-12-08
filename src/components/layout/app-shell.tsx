@@ -22,7 +22,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { canAccess, navItems } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -51,14 +51,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const bootstrapError = useAppStore((s) => s.bootstrapError);
   const bootstrap = useAppStore((s) => s.bootstrap);
   const signOut = useAppStore((s) => s.signOut);
-  const companyName = useAppStore((s) => s.settings.companyName);
+  const companyName = useAppStore(
+    (s) => s.settings?.companyName ?? "Acme Inc."
+  );
+  const rolePermissions = useAppStore((s) => s.rolePermissions);
   const [open, setOpen] = useState(false);
 
-  const rolePermissions = useAppStore((s) => s.rolePermissions);
+  useEffect(() => {
+    if (hydrated && !bootstrapError && !session) {
+      router.replace("/sign-in");
+    }
+  }, [hydrated, bootstrapError, session, router]);
+
   const links = useMemo(
     () =>
       navItems.filter((item) =>
-        canAccess(session?.role, item.module, rolePermissions)
+        canAccess(session?.role, item.module, rolePermissions ?? {})
       ),
     [session?.role, rolePermissions]
   );
@@ -77,7 +85,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="lottae-panel max-w-md p-6 text-center">
           <h2 className="font-display text-2xl">Database not ready</h2>
           <p className="mt-2 text-sm text-ink-500">{bootstrapError}</p>
-          <Button className="mt-4" type="primary" onClick={() => void bootstrap()}>
+          <Button
+            className="mt-4"
+            type="primary"
+            onClick={() => void bootstrap()}
+          >
             Retry
           </Button>
         </div>
@@ -86,8 +98,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!session) {
-    router.replace("/sign-in");
-    return null;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-mesh-light px-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
   }
 
   const Nav = ({ onNavigate }: { onNavigate?: () => void }) => (
@@ -103,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={onNavigate}
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                active
+              active
                 ? "bg-brand-600 text-white shadow-soft"
                 : "text-ink-600 hover:bg-brand-50 hover:text-brand-800"
             )}
@@ -111,7 +126,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Icon
               className={cn(
                 "h-4 w-4",
-                active ? "text-white" : "text-brand-600 group-hover:text-brand-700"
+                active
+                  ? "text-white"
+                  : "text-brand-600 group-hover:text-brand-700"
               )}
             />
             {item.label}
@@ -124,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-mesh-light text-ink-900">
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-100/80 bg-white/80 backdrop-blur-xl lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-100/80 bg-white/90 backdrop-blur-xl lg:flex">
           <div className="border-b border-brand-100 px-5 py-5">
             <Link href="/dashboard" className="block">
               <p className="font-display text-2xl tracking-tight text-ink-900">
@@ -158,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-brand-100/70 bg-white/75 px-4 py-3 backdrop-blur-xl lg:px-8">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-brand-100/70 bg-white/80 px-4 py-3 backdrop-blur-xl lg:px-8">
             <div className="flex items-center gap-3">
               <Button
                 className="lg:!hidden"
@@ -168,25 +185,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
-                  Work OS
+                  Workspace
                 </p>
                 <p className="text-sm text-ink-500">
-                  Plan, board, and ship in one lean flow.
+                  Projects, boards, sprints, and support
                 </p>
               </div>
             </div>
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="rounded-full border border-brand-100 bg-white px-3 py-1 text-xs font-semibold text-ink-600">
-                Demo mode
-              </span>
-            </div>
+            <span className="hidden rounded-full border border-brand-100 bg-white px-3 py-1 text-xs font-semibold text-ink-600 sm:inline-flex">
+              Demo mode
+            </span>
           </header>
 
           <motion.main
             key={pathname}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28 }}
+            transition={{ duration: 0.25 }}
             className="flex-1 px-4 py-6 lg:px-8 lg:py-8"
           >
             {children}

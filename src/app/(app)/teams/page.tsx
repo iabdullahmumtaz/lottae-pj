@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Avatar, Progress } from "antd";
 import { PageHeader } from "@/components/ui/page-header";
 import { useAppStore } from "@/store/app-store";
@@ -13,7 +14,7 @@ export default function TeamsPage() {
     <div>
       <PageHeader
         title="Teams"
-        description="People grouped for delivery ownership across projects."
+        description="Open a team to see members, ownership, and linked projects."
       />
       <div className="grid gap-4 lg:grid-cols-3">
         {teams.map((team) => {
@@ -24,12 +25,18 @@ export default function TeamsPage() {
             teamProjects.length === 0
               ? 0
               : Math.round(
-                  teamProjects.reduce((sum, p) => sum + p.progress, 0) /
-                    teamProjects.length
+                  teamProjects.reduce(
+                    (sum, p) => sum + (Number(p.progress) || 0),
+                    0
+                  ) / teamProjects.length
                 );
 
           return (
-            <div key={team.id} className="lottae-panel p-5">
+            <Link
+              key={team.id}
+              href={`/teams/${team.id}`}
+              className="lottae-panel block p-5 transition hover:-translate-y-0.5 hover:border-brand-300"
+            >
               <div
                 className="mb-4 h-1.5 w-16 rounded-full"
                 style={{ backgroundColor: team.color }}
@@ -55,9 +62,13 @@ export default function TeamsPage() {
                   <span>{teamProjects.length} projects</span>
                   <span>{avg}% avg</span>
                 </div>
-                <Progress percent={avg} showInfo={false} strokeColor={team.color} />
+                <Progress
+                  percent={avg}
+                  showInfo={false}
+                  strokeColor={team.color}
+                />
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
