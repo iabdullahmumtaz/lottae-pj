@@ -1,10 +1,10 @@
 "use client";
 
-import { Table, type TableProps } from "antd";
+import { Table, type TablePaginationConfig, type TableProps } from "antd";
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
 
-type PaginationConfig = Exclude<TableProps["pagination"], boolean | undefined>;
+type PaginationConfig = TablePaginationConfig;
 
 const DEFAULT_PAGINATION: PaginationConfig = {
   pageSize: 8,
@@ -25,13 +25,7 @@ export const PAGINATION_10: PaginationConfig = {
   pageSize: 10,
 };
 
-function samePagination(
-  a: TableProps["pagination"],
-  b: TableProps["pagination"]
-) {
-  if (a === b) return true;
-  if (a === false || b === false) return a === b;
-  if (!a || !b || a === true || b === true) return a === b;
+function samePaginationConfig(a: PaginationConfig, b: PaginationConfig) {
   return (
     a.pageSize === b.pageSize &&
     a.current === b.current &&
@@ -41,22 +35,25 @@ function samePagination(
   );
 }
 
-function useStablePagination(pagination: TableProps["pagination"]) {
-  const ref = useRef<TableProps["pagination"]>(DEFAULT_PAGINATION);
+function useStablePagination(
+  pagination: TableProps["pagination"]
+): false | PaginationConfig {
+  const ref = useRef<false | PaginationConfig>(DEFAULT_PAGINATION);
 
   if (pagination === false) {
     ref.current = false;
-    return false as const;
+    return false;
   }
 
-  if (pagination == null || pagination === true) {
+  if (pagination == null) {
     ref.current = DEFAULT_PAGINATION;
     return DEFAULT_PAGINATION;
   }
 
   const merged: PaginationConfig = { ...DEFAULT_PAGINATION, ...pagination };
-  if (samePagination(ref.current, merged)) {
-    return ref.current;
+  const prev = ref.current;
+  if (prev !== false && samePaginationConfig(prev, merged)) {
+    return prev;
   }
   ref.current = merged;
   return merged;
