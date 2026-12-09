@@ -186,6 +186,8 @@ export const useAppStore = create<AppState>()(
   bootstrap: async () => {
     if (get().bootstrapping) return;
     set({ bootstrapping: true, bootstrapError: null });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
     try {
       const data = await jsonFetch<{
         ok: boolean;
@@ -200,7 +202,7 @@ export const useAppStore = create<AppState>()(
         tickets: SupportTicket[];
         settings: AppSettings;
         message?: string;
-      }>("/api/bootstrap");
+      }>("/api/bootstrap", { signal: controller.signal });
 
       set({
         session: data.session,
@@ -218,14 +220,19 @@ export const useAppStore = create<AppState>()(
         bootstrapError: null,
       });
     } catch (error) {
+      const timedOut =
+        error instanceof DOMException && error.name === "AbortError";
       set({
         hydrated: true,
         bootstrapping: false,
-        bootstrapError:
-          error instanceof Error
+        bootstrapError: timedOut
+          ? "Workspace load timed out. Free server memory and retry."
+          : error instanceof Error
             ? error.message
             : "Failed to load workspace data.",
       });
+    } finally {
+      clearTimeout(timer);
     }
   },
 
@@ -274,7 +281,19 @@ export const useAppStore = create<AppState>()(
 
   signOut: async () => {
     await fetch("/api/auth/sign-out", { method: "POST" });
-    set({ session: null });
+    set({
+      session: null,
+      users: [],
+      teams: [],
+      projects: [],
+      tasks: [],
+      subtasks: [],
+      boards: [],
+      sprints: [],
+      tickets: [],
+      hydrated: true,
+      bootstrapError: null,
+    });
   },
 
   updateSettings: async (patch) => {
@@ -551,9 +570,19 @@ export const useAppStore = create<AppState>()(
   },
 }),
     {
-      name: "lottae-role-prefs",
+      name: "lottae-workspace-cache",
       partialize: (state) => ({
+        session: state.session,
+        settings: state.settings,
         rolePermissions: state.rolePermissions,
+        users: state.users,
+        teams: state.teams,
+        projects: state.projects,
+        tasks: state.tasks,
+        subtasks: state.subtasks,
+        boards: state.boards,
+        sprints: state.sprints,
+        tickets: state.tickets,
       }),
       skipHydration: true,
     }

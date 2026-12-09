@@ -3,12 +3,10 @@ import { getSession } from "@/lib/auth";
 import {
   mapBoard,
   mapProject,
-  mapSession,
   mapSprint,
   mapTask,
   mapTeam,
   mapUser,
-  roleToUi,
   ticketStatusToUi,
 } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
@@ -16,49 +14,134 @@ import type { Subtask } from "@/types";
 
 export async function GET() {
   try {
-    const session = await getSession();
+    const [session, users, teams, projects, tasks, subtasks, boards, sprints, tickets, settings] =
+      await Promise.all([
+        getSession(),
+        prisma.user.findMany({
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            avatar: true,
+            active: true,
+            teamMemberships: { select: { teamId: true } },
+          },
+          orderBy: { name: "asc" },
+        }),
+        prisma.team.findMany({
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            color: true,
+            leadId: true,
+            archived: true,
+            members: { select: { userId: true } },
+          },
+          orderBy: { name: "asc" },
+        }),
+        prisma.project.findMany({
+          select: {
+            id: true,
+            name: true,
+            key: true,
+            description: true,
+            status: true,
+            progress: true,
+            ownerId: true,
+            teamId: true,
+            startDate: true,
+            dueDate: true,
+            tags: true,
+          },
+          orderBy: { name: "asc" },
+        }),
+        prisma.task.findMany({
+          select: {
+            id: true,
+            projectId: true,
+            title: true,
+            description: true,
+            status: true,
+            priority: true,
+            assigneeId: true,
+            reporterId: true,
+            sprintId: true,
+            boardColumn: true,
+            dueDate: true,
+            labels: true,
+            archived: true,
+          },
+          orderBy: { updatedAt: "desc" },
+        }),
+        prisma.subtask.findMany({
+          select: {
+            id: true,
+            taskId: true,
+            title: true,
+            done: true,
+            assigneeId: true,
+          },
+          orderBy: { createdAt: "asc" },
+        }),
+        prisma.board.findMany({
+          select: {
+            id: true,
+            projectId: true,
+            name: true,
+            columns: true,
+            archived: true,
+          },
+          orderBy: { name: "asc" },
+        }),
+        prisma.sprint.findMany({
+          select: {
+            id: true,
+            projectId: true,
+            name: true,
+            goal: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            archived: true,
+          },
+          orderBy: { startDate: "desc" },
+        }),
+        prisma.supportTicket.findMany({
+          select: {
+            id: true,
+            subject: true,
+            message: true,
+            status: true,
+            priority: true,
+            requesterId: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.appSettings.findUnique({ where: { id: "default" } }),
+      ]);
 
-    const [
-      users,
-      teams,
-      projects,
-      tasks,
-      subtasks,
-      boards,
-      sprints,
-      tickets,
-      settings,
-    ] = await Promise.all([
-      prisma.user.findMany({
-        include: { teamMemberships: true },
-        orderBy: { name: "asc" },
-      }),
-      prisma.team.findMany({
-        include: { members: true },
-        orderBy: { name: "asc" },
-      }),
-      prisma.project.findMany({ orderBy: { name: "asc" } }),
-      prisma.task.findMany({ orderBy: { updatedAt: "desc" } }),
-      prisma.subtask.findMany({ orderBy: { createdAt: "asc" } }),
-      prisma.board.findMany({ orderBy: { name: "asc" } }),
-      prisma.sprint.findMany({ orderBy: { startDate: "desc" } }),
-      prisma.supportTicket.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.appSettings.findUnique({ where: { id: "default" } }),
-    ]);
-
+    const mappedUsers = users.map(mapUser);
     const currentUser = session
-      ? users.find((u) => u.id === session.id)
+      ? mappedUsers.find((u) => u.id === session.id)
       : null;
 
     return NextResponse.json({
       ok: true,
       session: currentUser
         ? {
-            ...mapSession(currentUser),
-            role: roleToUi[currentUser.role],
+            id: currentUser.id,
+            name: currentUser.name,
+            email: currentUser.email,
+            role: currentUser.role,
+            avatar: currentUser.avatar,
+            teamIds: currentUser.teamIds,
+            active: currentUser.active,
           }
         : null,
-      users: users.map(mapUser),
+      users: mappedUsers,
       teams: teams.map(mapTeam),
       projects: projects.map(mapProject),
       tasks: tasks.map(mapTask),
@@ -90,11 +173,9 @@ export async function GET() {
             notifications: settings.notifications,
             compactMode: settings.compactMode,
             theme: settings.theme as "light" | "dark",
-            themePreset: (settings.themePreset as
-              | "mist"
-              | "slate"
-              | "sage"
-              | "sand") || "mist",
+            themePreset:
+              (settings.themePreset as "mist" | "slate" | "sage" | "sand") ||
+              "mist",
             denseTables: settings.denseTables,
             showBoardHints: settings.showBoardHints,
           }

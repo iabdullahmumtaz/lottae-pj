@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       "rizzui",
       "framer-motion",
     ],
+    // Keep client navigations warm so dashboard/?_rsc doesn't refetch every click
+    staleTimes: {
+      dynamic: 60,
+      static: 300,
+    },
   },
 };
 

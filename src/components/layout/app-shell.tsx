@@ -49,6 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const session = useAppStore((s) => s.session);
   const hydrated = useAppStore((s) => s.hydrated);
+  const bootstrapping = useAppStore((s) => s.bootstrapping);
   const bootstrapError = useAppStore((s) => s.bootstrapError);
   const bootstrap = useAppStore((s) => s.bootstrap);
   const signOut = useAppStore((s) => s.signOut);
@@ -59,11 +60,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!hydrated || bootstrapError || session) return;
+    if (!hydrated || bootstrapError || session || bootstrapping) return;
     router.replace("/sign-in");
     // intentionally omit router from deps to avoid replace loops
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, bootstrapError, session]);
+  }, [hydrated, bootstrapError, session, bootstrapping]);
 
   const links = useMemo(
     () =>
@@ -100,9 +101,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!session) {
+    if (bootstrapping || !hydrated) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-mesh-light px-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-screen items-center justify-center bg-mesh-light px-4">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+        <div className="lottae-panel max-w-sm p-6 text-center">
+          <p className="text-sm text-ink-500">Redirecting to sign in…</p>
+          <Button
+            className="mt-4"
+            type="primary"
+            onClick={() => router.replace("/sign-in")}
+          >
+            Go to sign in
+          </Button>
+        </div>
       </div>
     );
   }
@@ -117,6 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch
             onClick={onNavigate}
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",

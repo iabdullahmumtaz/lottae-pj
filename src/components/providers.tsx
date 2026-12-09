@@ -20,7 +20,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
     void useAppStore.persist.rehydrate().finally(() => {
-      void useAppStore.getState().bootstrap();
+      const state = useAppStore.getState();
+      // Show cached workspace immediately — don't block on network
+      if (state.session) {
+        state.setHydrated(true);
+      }
+      void state.bootstrap();
     });
   }, []);
 
