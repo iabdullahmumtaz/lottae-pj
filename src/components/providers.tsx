@@ -11,7 +11,6 @@ import { useAppStore } from "@/store/app-store";
 const TOAST_OPTIONS = { className: "font-sans" };
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const hydrated = useAppStore((s) => s.hydrated);
   const presetId = useAppStore((s) => s.settings?.themePreset ?? "mist");
   const compactMode = useAppStore((s) => s.settings?.compactMode ?? false);
   const colorMode = useAppStore((s) => s.settings?.theme ?? "light");
@@ -93,13 +92,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             closeButton
             toastOptions={TOAST_OPTIONS}
           />
-          {!hydrated ? (
-            <div className="flex min-h-screen items-center justify-center bg-[#fbfcfc]">
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#5b8a92] border-t-transparent" />
-            </div>
-          ) : (
-            children
-          )}
+          {/* Render immediately — AppShell gates on hydrated/session */}
+          {children}
         </AntApp>
       </ConfigProvider>
     </AntdRegistry>

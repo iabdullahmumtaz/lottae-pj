@@ -4,12 +4,23 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Button, Form, Input, Modal, Popconfirm, Select, Space } from "antd";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { KanbanBoard } from "@/components/boards/kanban-board";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { notify } from "@/lib/toast";
 import { useAppStore } from "@/store/app-store";
+
+const KanbanBoard = dynamic(
+  () =>
+    import("@/components/boards/kanban-board").then((m) => m.KanbanBoard),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-64 animate-pulse rounded-2xl border border-brand-100 bg-brand-50/40" />
+    ),
+  }
+);
 
 export default function BoardDetailPage() {
   const params = useParams<{ boardId: string }>();

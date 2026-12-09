@@ -54,7 +54,9 @@ svg {
 }
 
 .lottae-panel {
-  @apply rounded-2xl border border-brand-100 bg-white/85 shadow-panel backdrop-blur;
+  @apply rounded-2xl border border-brand-100 bg-white shadow-panel;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }
 
 .lottae-table-wrap {

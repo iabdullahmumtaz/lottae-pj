@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       "@ant-design/icons",
       "lucide-react",
       "rizzui",
+      "framer-motion",
     ],
   },
 };

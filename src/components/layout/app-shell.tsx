@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-mesh-light text-ink-900">
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-100/80 bg-white/90 backdrop-blur-xl lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-100/80 bg-white lg:flex">
           <div className="border-b border-brand-100 px-5 py-5">
             <Link href="/dashboard" className="block">
               <p className="font-display text-2xl tracking-tight text-ink-900">
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-brand-100/70 bg-white/80 px-3 py-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-8">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-brand-100/70 bg-white px-3 py-3 sm:gap-3 sm:px-4 lg:px-8">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <Button
                 className="shrink-0 lg:!hidden"
